@@ -61,6 +61,7 @@ const esquemaConta = z.object({
   number: textoOpcional,
   balance: z.number(),
   taxNumber: textoOpcional,
+  owner: textoOpcional,
   currencyCode: textoOpcional,
   creditData: z.object({
     creditLimit: numeroOpcional,

@@ -49,10 +49,15 @@ const DEFAULT_EXPENSE_RULES: [string, ExpenseCategory][] = [
   ["shell", "Gasolina"],
   ["petrobras", "Gasolina"],
   ["combustivel", "Gasolina"],
+  ["combustiveis", "Gasolina"],
+  // Recarga de carro elétrico conta como combustível, não como conta de luz.
+  ["tupinamba energia", "Gasolina"],
   // Alimentação
   ["ifood", "Alimentação"],
   ["ifd", "Alimentação"],
   ["rappi", "Alimentação"],
+  // Intermediador de pagamento: o nome "mercado" não diz o que foi comprado.
+  ["mercado pago", "Outros"],
   ["mercado", "Alimentação"],
   ["supermerc", "Alimentação"],
   ["atacad", "Alimentação"],
@@ -181,6 +186,15 @@ export function toExpenseCategory(value: string): ExpenseCategory {
  * Sugere categoria de gasto: regras do usuário primeiro (mais específicas
  * ganham), depois as regras padrão. Retorna null quando não reconhece.
  */
+/**
+ * Palavra-chave curta (até 4 letras, como "amil" ou "uber") só vale como palavra
+ * inteira: "Camila" não é Amil. As mais longas valem como trecho ("ifood" em "ifd*ifood").
+ */
+function contemPalavra(texto: string, chave: string): boolean {
+  if (chave.length > 4) return texto.includes(chave);
+  return new RegExp(`(^|[^a-z0-9])${chave.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^a-z0-9]|$)`).test(texto);
+}
+
 export function suggestCategory(description: string, userRules: CategoryRule[]): ExpenseCategory | null {
   const normalized = normalizeText(description);
 
@@ -190,7 +204,7 @@ export function suggestCategory(description: string, userRules: CategoryRule[]):
   }
 
   for (const [keyword, category] of DEFAULT_EXPENSE_RULES) {
-    if (normalized.includes(keyword)) return category;
+    if (contemPalavra(normalized, keyword)) return category;
   }
 
   return null;

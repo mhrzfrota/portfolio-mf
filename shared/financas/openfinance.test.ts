@@ -310,3 +310,38 @@ describe("título do PIX", () => {
     expect(l.title).toBe("Conta de luz");
   });
 });
+
+describe("categorias com dados reais (2026-11-29)", () => {
+  it("nome de pessoa não bate com palavra curta, Mercado Pago não é mercado, posto entra como gasolina", () => {
+    const linhas = paraLinhas([
+      tx(corrente, "DEBIT", -5, "PIX enviado", { paymentData: { receiver: { name: "CAMILA RAMOS DE EXEMPLO" } } }),
+      tx(corrente, "DEBIT", -80, "PIX enviado", { paymentData: { receiver: { name: "MERCADO PAGO INSTITUICAO DE PAGAMENTO" } } }),
+      tx(corrente, "DEBIT", -30, "PIX enviado", { paymentData: { receiver: { name: "VIA EXEMPLO COMERCIO DE COMBUSTIVEIS LTDA" } } }),
+      tx(corrente, "DEBIT", -2100, "PIX enviado", { category: "Digital services" }),
+    ], contas, link, []);
+    expect(linhas.map((l) => l.category)).toEqual(["Outros", "Outros", "Gasolina", "Outros"]);
+  });
+  it("descrição bruta entra quando a curta é genérica e não há nome", () => {
+    const [l] = paraLinhas([tx(corrente, "DEBIT", -10, "PIX enviado", { descriptionRaw: "PIX ENVIADO PADARIA EXEMPLO" })], contas, link, []);
+    expect(l.title).toBe("PIX ENVIADO PADARIA EXEMPLO");
+    expect(l.category).toBe("Alimentação");
+  });
+});
+
+describe("renda de trabalho (2026-11-29)", () => {
+  const comDono = { ...corrente, owner: "FULANO DE TAL EXEMPLO" };
+  const contasDono = [comDono, outra, cartao];
+  it("pagamento da empresa do próprio dono entra como Freelancer", () => {
+    const t = tx(comDono, "CREDIT", 2560, "Pix · 00.000.000 Fulano de Tal Exemplo", {
+      paymentData: { payer: { name: "00.000.000 FULANO DE TAL EXEMPLO", documentNumber: { value: "00.000.000/0001-00" } } },
+    });
+    expect(classificar(t, comDono, { contas: contasDono, todas: [t], regras: [] })).toMatchObject({ kind: "normal", incomeSource: "Freelancer" });
+  });
+  it("entrada de conta própria não conectada é renda; pareada com conta conectada é transferência", () => {
+    const entrada = tx(corrente, "CREDIT", 900, "Pix recebido", { paymentData: { payer: { documentNumber: { value: "000.000.000-00" } } } });
+    expect(classificar(entrada, corrente, ctx([entrada]))).toMatchObject({ kind: "normal", column: "income", incomeSource: "Freelancer" });
+    const saida = tx(outra, "DEBIT", -900, "Pix enviado", { paymentData: { receiver: { documentNumber: { value: "000.000.000-00" } } } });
+    expect(classificar(entrada, corrente, ctx([entrada, saida])).kind).toBe("transfer");
+    expect(classificar(saida, outra, ctx([entrada, saida])).kind).toBe("transfer");
+  });
+});

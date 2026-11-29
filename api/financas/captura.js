@@ -35,10 +35,15 @@ var DEFAULT_EXPENSE_RULES = [
   ["shell", "Gasolina"],
   ["petrobras", "Gasolina"],
   ["combustivel", "Gasolina"],
+  ["combustiveis", "Gasolina"],
+  // Recarga de carro elétrico conta como combustível, não como conta de luz.
+  ["tupinamba energia", "Gasolina"],
   // Alimentação
   ["ifood", "Alimenta\xE7\xE3o"],
   ["ifd", "Alimenta\xE7\xE3o"],
   ["rappi", "Alimenta\xE7\xE3o"],
+  // Intermediador de pagamento: o nome "mercado" não diz o que foi comprado.
+  ["mercado pago", "Outros"],
   ["mercado", "Alimenta\xE7\xE3o"],
   ["supermerc", "Alimenta\xE7\xE3o"],
   ["atacad", "Alimenta\xE7\xE3o"],
@@ -137,6 +142,10 @@ var DEFAULT_EXPENSE_RULES = [
   ["viagem", "Lazer"],
   ["booking", "Lazer"]
 ];
+function contemPalavra(texto, chave) {
+  if (chave.length > 4) return texto.includes(chave);
+  return new RegExp(`(^|[^a-z0-9])${chave.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^a-z0-9]|$)`).test(texto);
+}
 function suggestCategory(description, userRules) {
   const normalized = normalizeText(description);
   const ordered = [...userRules].sort((a, b) => b.keyword.length - a.keyword.length);
@@ -144,7 +153,7 @@ function suggestCategory(description, userRules) {
     if (rule.keyword && normalized.includes(rule.keyword)) return rule.category;
   }
   for (const [keyword, category] of DEFAULT_EXPENSE_RULES) {
-    if (normalized.includes(keyword)) return category;
+    if (contemPalavra(normalized, keyword)) return category;
   }
   return null;
 }

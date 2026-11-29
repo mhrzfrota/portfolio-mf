@@ -42,10 +42,15 @@ var DEFAULT_EXPENSE_RULES = [
   ["shell", "Gasolina"],
   ["petrobras", "Gasolina"],
   ["combustivel", "Gasolina"],
+  ["combustiveis", "Gasolina"],
+  // Recarga de carro elétrico conta como combustível, não como conta de luz.
+  ["tupinamba energia", "Gasolina"],
   // Alimentação
   ["ifood", "Alimenta\xE7\xE3o"],
   ["ifd", "Alimenta\xE7\xE3o"],
   ["rappi", "Alimenta\xE7\xE3o"],
+  // Intermediador de pagamento: o nome "mercado" não diz o que foi comprado.
+  ["mercado pago", "Outros"],
   ["mercado", "Alimenta\xE7\xE3o"],
   ["supermerc", "Alimenta\xE7\xE3o"],
   ["atacad", "Alimenta\xE7\xE3o"],
@@ -166,6 +171,10 @@ function isExpenseCategory(value) {
 function toExpenseCategory(value) {
   return isExpenseCategory(value) ? value : "Outros";
 }
+function contemPalavra(texto3, chave) {
+  if (chave.length > 4) return texto3.includes(chave);
+  return new RegExp(`(^|[^a-z0-9])${chave.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^a-z0-9]|$)`).test(texto3);
+}
 function suggestCategory(description, userRules) {
   const normalized = normalizeText(description);
   const ordered = [...userRules].sort((a, b) => b.keyword.length - a.keyword.length);
@@ -173,7 +182,7 @@ function suggestCategory(description, userRules) {
     if (rule.keyword && normalized.includes(rule.keyword)) return rule.category;
   }
   for (const [keyword, category] of DEFAULT_EXPENSE_RULES) {
-    if (normalized.includes(keyword)) return category;
+    if (contemPalavra(normalized, keyword)) return category;
   }
   return null;
 }
@@ -284,9 +293,13 @@ function classificar(tx, conta, ctx) {
   const recebedor = so(tx.paymentData?.receiver?.documentNumber?.value);
   const contraparte = saida ? recebedor : pagador;
   const terceiro = Boolean(contraparte) && !donos.has(contraparte);
+  const pareado = (ctx.pares ?? paresDeTransferencia(ctx.todas, ctx.contas)).has(tx.id);
   if (!cartao) {
-    if (pagador && recebedor && pagador === recebedor) return base("transfer");
-    if (contraparte && donos.has(contraparte)) return base("transfer");
+    const deContaPropria = pagador && recebedor && pagador === recebedor || contraparte && donos.has(contraparte);
+    if (deContaPropria && !saida && !pareado) {
+      return { kind: "normal", column: "income", category: null, incomeSource: "Freelancer" };
+    }
+    if (deContaPropria) return base("transfer");
     if (!terceiro && contem(t, MESMA_TITULARIDADE) || categoriaPluggy.includes("mesma pessoa") || categoriaPluggy.includes("same person")) {
       return base("transfer");
     }
@@ -312,16 +325,25 @@ function classificar(tx, conta, ctx) {
   if (cartao && !saida) return { kind: "refund", column: "income", category: null, incomeSource: null };
   if (saida) {
     const titulo = [tx.merchant?.name, tx.paymentData?.receiver?.name].filter(Boolean).join(" ") || tx.description;
-    const category = suggestCategory(`${titulo} ${tx.description}`, ctx.regras) ?? categoriaDaPluggy(categoriaPluggy) ?? "Outros";
+    const dica = ehPix(tx, t) ? null : categoriaDaPluggy(categoriaPluggy);
+    const category = suggestCategory(`${titulo} ${tx.description} ${tx.descriptionRaw ?? ""}`, ctx.regras) ?? dica ?? "Outros";
     return { kind: "normal", column: "expense", category, incomeSource: null };
   }
   const salario = contem(t, SALARIO) || categoriaPluggy.includes("salar");
+  const daMinhaEmpresa = mesmoNome(tx.paymentData?.payer?.name, conta.owner);
   return {
     kind: "normal",
     column: "income",
     category: null,
-    incomeSource: salario ? "Sal\xE1rio" : suggestIncomeSource(tx.description)
+    incomeSource: salario ? "Sal\xE1rio" : daMinhaEmpresa ? "Freelancer" : suggestIncomeSource(tx.description)
   };
+}
+function mesmoNome(pagador, titular) {
+  if (!pagador || !titular) return false;
+  const palavras = (v) => normalizeText(v).replace(/[^a-z ]+/g, " ").split(" ").filter((p) => p.length >= 3);
+  const doPagador = new Set(palavras(pagador));
+  const doTitular = palavras(titular);
+  return doTitular.length >= 2 && doTitular.every((p) => doPagador.has(p));
 }
 var MAPA_PLUGGY = [
   [["eletricidade", "electricity"], "Luz"],
@@ -346,7 +368,11 @@ function nomeProprio(nome) {
   return nome.toLowerCase().replace(/(^|\s)(\p{L})/gu, (m, esp, l) => esp + l.toUpperCase()).replace(/\s(D[aeo]s?|E)\s/g, (m) => m.toLowerCase());
 }
 function tituloDe(tx) {
-  const descricao = (tx.description || tx.descriptionRaw || "").replace(/\s+/g, " ").trim();
+  let descricao = (tx.description || tx.descriptionRaw || "").replace(/\s+/g, " ").trim();
+  const bruta = (tx.descriptionRaw ?? "").replace(/\s+/g, " ").trim();
+  if (GENERICA.test(normalizeText(descricao)) && bruta && !GENERICA.test(normalizeText(bruta)) && normalizeText(bruta) !== normalizeText(descricao)) {
+    descricao = bruta;
+  }
   const outraPonta = (tx.type === "DEBIT" ? tx.paymentData?.receiver?.name : tx.paymentData?.payer?.name)?.replace(/\s+/g, " ").trim();
   const comNome = outraPonta && (!descricao || GENERICA.test(normalizeText(descricao))) ? `${descricao ? descricao.split(" ")[0].toUpperCase() === "PIX" ? "Pix" : descricao : "Pix"} \xB7 ${nomeProprio(outraPonta)}` : null;
   const bruto = (tx.merchant?.name || comNome || descricao || "Lan\xE7amento do banco").replace(/\s+/g, " ").trim();
@@ -525,6 +551,7 @@ var esquemaConta = z.object({
   number: textoOpcional,
   balance: z.number(),
   taxNumber: textoOpcional,
+  owner: textoOpcional,
   currencyCode: textoOpcional,
   creditData: z.object({
     creditLimit: numeroOpcional,

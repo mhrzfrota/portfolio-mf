@@ -172,9 +172,16 @@ export function classificar(
   const recebedor = so(tx.paymentData?.receiver?.documentNumber?.value);
   const contraparte = saida ? recebedor : pagador;
   const terceiro = Boolean(contraparte) && !donos.has(contraparte);
+  const pareado = (ctx.pares ?? paresDeTransferencia(ctx.todas, ctx.contas)).has(tx.id);
   if (!cartao) {
-    if (pagador && recebedor && pagador === recebedor) return base("transfer");
-    if (contraparte && donos.has(contraparte)) return base("transfer");
+    const deContaPropria = (pagador && recebedor && pagador === recebedor) || (contraparte && donos.has(contraparte));
+    // Entrada de uma conta própria que NÃO está conectada (no caso do dono, o C6 que
+    // recebe os trabalhos de dev) é dinheiro novo neste conjunto de contas: conta como
+    // renda de trabalho. Pareada com uma saída de conta conectada, é transferência.
+    if (deContaPropria && !saida && !pareado) {
+      return { kind: "normal", column: "income", category: null, incomeSource: "Freelancer" };
+    }
+    if (deContaPropria) return base("transfer");
     if (!terceiro && contem(t, MESMA_TITULARIDADE) || categoriaPluggy.includes("mesma pessoa") || categoriaPluggy.includes("same person")) {
       return base("transfer");
     }
@@ -214,16 +221,29 @@ export function classificar(
   // 5. Gasto ou renda de verdade.
   if (saida) {
     const titulo = [tx.merchant?.name, tx.paymentData?.receiver?.name].filter(Boolean).join(" ") || tx.description;
-    const category = suggestCategory(`${titulo} ${tx.description}`, ctx.regras) ?? categoriaDaPluggy(categoriaPluggy) ?? "Outros";
+    // A dica da Pluggy não vale para PIX/TED: num pagamento a uma pessoa ela chuta (um PIX de R$ 2.100 virava Assinaturas).
+    const dica = ehPix(tx, t) ? null : categoriaDaPluggy(categoriaPluggy);
+    const category = suggestCategory(`${titulo} ${tx.description} ${tx.descriptionRaw ?? ""}`, ctx.regras) ?? dica ?? "Outros";
     return { kind: "normal", column: "expense", category, incomeSource: null };
   }
   const salario = contem(t, SALARIO) || categoriaPluggy.includes("salar");
+  // Pagamento vindo da empresa do próprio dono (MEI com o nome dele) é renda de trabalho.
+  const daMinhaEmpresa = mesmoNome(tx.paymentData?.payer?.name, conta.owner);
   return {
     kind: "normal",
     column: "income",
     category: null,
-    incomeSource: salario ? "Salário" : suggestIncomeSource(tx.description),
+    incomeSource: salario ? "Salário" : daMinhaEmpresa ? "Freelancer" : suggestIncomeSource(tx.description),
   };
+}
+
+/** O nome do pagador contém todas as palavras do nome do titular ("66.755.916 Fulano de Tal" e "FULANO DE TAL"). */
+function mesmoNome(pagador: string | null | undefined, titular: string | null | undefined): boolean {
+  if (!pagador || !titular) return false;
+  const palavras = (v: string) => normalizeText(v).replace(/[^a-z ]+/g, " ").split(" ").filter((p) => p.length >= 3);
+  const doPagador = new Set(palavras(pagador));
+  const doTitular = palavras(titular);
+  return doTitular.length >= 2 && doTitular.every((p) => doPagador.has(p));
 }
 
 const MAPA_PLUGGY: [string[], ExpenseCategory][] = [
@@ -256,7 +276,12 @@ function nomeProprio(nome: string): string {
 }
 
 function tituloDe(tx: PluggyTransacao): string {
-  const descricao = (tx.description || tx.descriptionRaw || "").replace(/\s+/g, " ").trim();
+  let descricao = (tx.description || tx.descriptionRaw || "").replace(/\s+/g, " ").trim();
+  // Sem nome da outra ponta, a descrição bruta do banco às vezes traz o que a curta não traz.
+  const bruta = (tx.descriptionRaw ?? "").replace(/\s+/g, " ").trim();
+  if (GENERICA.test(normalizeText(descricao)) && bruta && !GENERICA.test(normalizeText(bruta)) && normalizeText(bruta) !== normalizeText(descricao)) {
+    descricao = bruta;
+  }
   const outraPonta = (tx.type === "DEBIT" ? tx.paymentData?.receiver?.name : tx.paymentData?.payer?.name)?.replace(/\s+/g, " ").trim();
   const comNome = outraPonta && (!descricao || GENERICA.test(normalizeText(descricao)))
     ? `${descricao ? descricao.split(" ")[0].toUpperCase() === "PIX" ? "Pix" : descricao : "Pix"} · ${nomeProprio(outraPonta)}`
