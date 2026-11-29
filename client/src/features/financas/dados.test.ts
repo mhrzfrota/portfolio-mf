@@ -1,12 +1,14 @@
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { afterEach, expectTypeOf, test, vi } from "vitest";
 import { createClient } from "@supabase/supabase-js";
 import {
-  cardToRow, createCaptureToken, deleteBudget, deleteRecurring, listCaptureTokens, loadBudgets,
-  loadRecurring, materializeRecurring, renameCaptureToken, revokeCaptureToken, rowToCard,
-  saveRecurring, upsertBudget, type Database, type RecurringInput,
+  cardToRow, createCaptureToken, deleteBankLink, deleteBudget, deleteRecurring, listCaptureTokens,
+  loadBankAccounts, loadBankInvestments, loadBankLinks, loadBudgets, loadRecurring, materializeRecurring,
+  renameCaptureToken, revokeCaptureToken, rowToCard, saveBankLink, saveRecurring, syncOpenFinance,
+  upsertBudget, type BankAccount, type BankInvestment, type BankLink, type Database,
+  type FrtcSupabaseClient, type RecurringInput, type RespostaOpenFinance,
 } from "./dados.ts";
-import type { WalletCard } from "@shared/financas/wallet";
+import { sumByColumn, summarizeMonth, type WalletCard } from "@shared/financas/wallet";
 
 // O SDK real monta a requisição. O fetch em memória substitui todo acesso ao Supabase.
 function fakeSupabase(data: unknown, status = 200) {
@@ -28,14 +30,17 @@ const simpleCard: WalletCard = {
   category: "Alimentação", createdAt: "2026-11-27T10:00:00Z",
 };
 
+const linhaCaptura: Database["public"]["Tables"]["frtcash_cards"]["Row"] = {
+  id: "ap-teste", user_id: "dono", title: "Café", amount: 9.5, column_id: "expense",
+  vault: "work", fitid: null, source: "apple_pay", merchant_key: "cafe", card_label: "Trabalho",
+  kind: "normal", pending: false, bank_account_id: null,
+  recurring_id: null, captured_at: "2026-11-27T01:10:00Z", occurred_at: "2026-11-26",
+  income_source: null, category: "Alimentação", due_date: null,
+  created_at: "2026-11-27T01:10:00Z", updated_at: "2026-11-27T02:10:00Z",
+};
+
 test("preserva a origem, o cartão e o instante de captura na ida e volta", () => {
-  const row: Database["public"]["Tables"]["frtcash_cards"]["Row"] = {
-    id: "ap-teste", user_id: "dono", title: "Café", amount: 9.5, column_id: "expense",
-    vault: "work", fitid: null, source: "apple_pay", merchant_key: "cafe", card_label: "Trabalho",
-    recurring_id: null, captured_at: "2026-11-27T01:10:00Z", occurred_at: "2026-11-26",
-    income_source: null, category: "Alimentação", due_date: null,
-    created_at: "2026-11-27T01:10:00Z", updated_at: "2026-11-27T02:10:00Z",
-  };
+  const row = linhaCaptura;
   const card = rowToCard(row);
   assert.equal(card.merchantKey, "cafe");
   assert.equal(card.cardLabel, "Trabalho");
@@ -56,6 +61,44 @@ test("aceita cartões locais antigos e conserva o FITID de importações", () =>
   assert.equal(imported.fitid, "origem-42");
   assert.equal(imported.vault, "personal");
   assert.equal(imported.captured_at, null);
+  assert.equal(imported.kind, "normal");
+  assert.equal(imported.pending, false);
+  assert.equal(imported.bank_account_id, null);
+  assert.equal(rowToCard(linhaCaptura).bankAccountId, undefined);
+});
+
+test("conserva a classificação, a pendência e a conta de um lançamento do Open Finance", () => {
+  const linha: typeof linhaCaptura = {
+    ...linhaCaptura, id: "of-teste", source: "openfinance", fitid: "of:teste",
+    kind: "card_payment", pending: true, bank_account_id: "conta-ficticia", captured_at: null,
+  };
+  const cartao = rowToCard(linha);
+  assert.equal(cartao.source, "openfinance");
+  assert.equal(cartao.kind, "card_payment");
+  assert.equal(cartao.pending, true);
+  assert.equal(cartao.bankAccountId, linha.bank_account_id);
+  assert.deepEqual({ ...cardToRow(cartao, linha.user_id), updated_at: linha.updated_at }, linha);
+});
+
+test("soma somente lançamentos normais ou antigos e mantém todos no extrato do mês", () => {
+  const base = { title: "Lançamento fictício", createdAt: simpleCard.createdAt };
+  const novembro: WalletCard[] = [
+    simpleCard,
+    { ...base, id: "renda", column: "income", amount: 120, kind: "normal", pending: true },
+    { ...base, id: "divida", column: "debt", amount: 10 },
+    { ...base, id: "transferencia", column: "income", amount: 50, kind: "transfer" },
+    { ...base, id: "fatura", column: "debt", amount: 35, kind: "card_payment" },
+    { ...base, id: "aplicacao", column: "expense", amount: 25, kind: "investment" },
+    { ...base, id: "estorno", column: "income", amount: 3, kind: "refund" },
+  ];
+  assert.equal(sumByColumn(novembro, "income"), 120);
+  assert.equal(sumByColumn(novembro, "expense"), 9.5);
+  assert.equal(sumByColumn(novembro, "debt"), 10);
+  const outubro = { ...simpleCard, id: "outubro", occurredAt: "2026-10-31" };
+  assert.deepEqual(summarizeMonth([...novembro, outubro], "2026-11", 20), {
+    cards: novembro, income: 120, expense: 9.5, debt: 10, investmentGoal: 20,
+    balance: 100.5, balanceAfterGoal: 80.5, expenseLimit: 90, remainingExpenseBudget: 80.5,
+  });
 });
 
 test("cria token no cofre padrão e lista só os campos públicos do aparelho", async () => {

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useWallet } from "@/components/financas/FinancasProvider";
+import { ConectarBancos } from "@/components/financas/Bancos";
 import {
   createCaptureToken,
   deleteBudget,
@@ -52,6 +53,7 @@ export default function Settings() {
           <p className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">Ajustes · Cofre {vaultLabel}</p>
           <h1 className="mt-1 text-2xl font-bold tracking-tight text-[var(--text)] sm:text-3xl">Automático e sob controle</h1>
           <nav className="mt-3 flex flex-wrap gap-2 text-sm" aria-label="Seções">
+            <a href="#bancos" className={ghostButton}>Bancos</a>
             <a href="#iphone" className={ghostButton}>Conectar o iPhone</a>
             <a href="#recorrentes" className={ghostButton}>Recorrentes</a>
             <a href="#limites" className={ghostButton}>Limites por categoria</a>
@@ -59,6 +61,7 @@ export default function Settings() {
         </div>
       </header>
       <main className="mx-auto max-w-[900px] space-y-4 px-4 py-6 sm:px-6 lg:px-8">
+        <ConectarBancos />
         <IphoneSection />
         <RecurringSection />
         <BudgetsSection />

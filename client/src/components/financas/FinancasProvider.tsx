@@ -45,8 +45,10 @@ export interface WalletContextValue {
   setVault: (vault: Vault) => void;
   /** Todos os lançamentos (os dois cofres). */
   cards: WalletCard[];
-  /** Só os do cofre ativo. */
+  /** Só os do cofre ativo e só gasto ou renda de verdade (o que entra nos totais e nas listas). */
   vaultCards: WalletCard[];
+  /** Todos os do cofre ativo, inclusive transferência entre contas, fatura, investimento e estorno do Open Finance. */
+  vaultMovimentos: WalletCard[];
   investmentGoals: InvestmentGoals;
   rules: CategoryRule[];
   existingFitids: Set<string>;
@@ -298,7 +300,11 @@ export default function FinancasProvider({ children }: { children: ReactNode }) 
     [supabase, user]
   );
 
-  const vaultCards = useMemo(() => cards.filter((card) => cardVault(card) === vault), [cards, vault]);
+  const vaultMovimentos = useMemo(() => cards.filter((card) => cardVault(card) === vault), [cards, vault]);
+  const vaultCards = useMemo(
+    () => vaultMovimentos.filter((card) => (card.kind ?? "normal") === "normal"),
+    [vaultMovimentos]
+  );
   const existingFitids = useMemo(() => new Set(cards.flatMap((card) => (card.fitid ? [card.fitid] : []))), [cards]);
 
   const value = useMemo<WalletContextValue>(
@@ -313,6 +319,7 @@ export default function FinancasProvider({ children }: { children: ReactNode }) 
       setVault,
       cards,
       vaultCards,
+      vaultMovimentos,
       investmentGoals,
       rules,
       existingFitids,
@@ -326,7 +333,7 @@ export default function FinancasProvider({ children }: { children: ReactNode }) 
       saveRule,
       importCards,
     }),
-    [supabase, user, ready, syncing, syncError, vault, setVault, cards, vaultCards, investmentGoals, rules, existingFitids, addCards, removeCard, updateCardCategory, reloadCards, hideValues, toggleHideValues, setGoal, saveRule, importCards]
+    [supabase, user, ready, syncing, syncError, vault, setVault, cards, vaultCards, vaultMovimentos, investmentGoals, rules, existingFitids, addCards, removeCard, updateCardCategory, reloadCards, hideValues, toggleHideValues, setGoal, saveRule, importCards]
   );
 
   return <WalletContext.Provider value={value}>{children}</WalletContext.Provider>;

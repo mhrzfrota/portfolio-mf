@@ -80,3 +80,58 @@ Os erros têm o formato `{"ok":false,"message":"Token inválido ou revogado."}`.
 3. **iPhone.** Em Finanças > Ajustes > Conectar o iPhone, gere a chave e siga os passos do Atalhos. A rota é `/api/financas/captura`.
 
 Os dados do FRTCASH **não** foram importados (decisão do Matheus em 2026-11-27): a aba começou vazia. O script de cópia que chegou a ser escrito foi retirado.
+
+## Open Finance (Meu Pluggy)
+
+Os lançamentos dos bancos do dono entram sozinhos, uma vez por dia, pelo [Meu Pluggy](https://meu.pluggy.ai). O Meu Pluggy é grátis para uso pessoal: até 5 conexões, só contas do mesmo titular, sem uso comercial. A autorização de cada banco vale 1 ano.
+
+### Envs na Vercel
+
+| Env | O que é |
+| --- | --- |
+| `PLUGGY_CLIENT_ID` | Client ID da aplicação no dashboard da Pluggy. |
+| `PLUGGY_CLIENT_SECRET` | Client Secret da mesma aplicação. Vale 180 dias: quando vence, o `/auth` responde `CLIENT_SECRET_EXPIRED` e a tela mostra "O segredo de cliente da Pluggy expirou". |
+| `FINANCAS_DONO_ID` | UUID do usuário dono no Supabase. A rota só sincroniza para ele: o JWT de outro usuário (o parceiro do Radar, por exemplo) recebe 403. |
+| `CRON_SECRET` | Segredo do cron da Vercel. A Vercel envia `Authorization: Bearer $CRON_SECRET` no GET agendado. |
+| `SUPABASE_SERVICE_ROLE_KEY` | Já existe. A gravação usa os RPCs `frtcash_claim_bank_sync` e `frtcash_apply_bank_sync`, liberados só para a service role. |
+
+Falta de env responde 503 com o nome da env, nunca com o valor.
+
+### Conectar
+
+1. Rode [0011_openfinance.sql](../supabase/migrations/0011_openfinance.sql) no SQL Editor (depois da 0010; é reaplicável).
+2. Em meu.pluggy.ai, conecte cada banco pelo app do próprio banco.
+3. Em dashboard.pluggy.ai, com a mesma conta, abra Aplicações > Demo > Conectar Conta e escolha **MeuPluggy**. Copie o Item ID de cada banco (o `GET /v2/items` não funciona para o Meu Pluggy).
+4. Em Finanças > Ajustes > Bancos conectados, cole nome e Item ID de cada banco e escolha o cofre.
+5. Clique em Atualizar agora. Depois disso, o cron roda às 8h30 de Fortaleza (`30 11 * * *` UTC, em `vercel.json`).
+
+### Sincronização
+
+`/api/financas/openfinance` aceita GET (cron) e POST (botão, com o JWT da sessão). Para cada vínculo:
+
+1. Lê o item e grava `status`, `consent_expires_at` e o erro conhecido. Item fora de `UPDATED` não grava lançamento.
+2. Lê contas, investimentos e faturas e atualiza `frtcash_bank_accounts` (número só com os 4 últimos dígitos) e `frtcash_bank_investments`.
+3. Lê as transações do `/v2/transactions`. Na primeira vez, desde o dia 1 do mês anterior. Depois, os últimos 40 dias.
+4. Classifica, concilia e grava tudo de uma vez pelo `frtcash_apply_bank_sync`.
+
+Só uma sincronização roda por vez: a reserva expira em 5 minutos. Um banco com erro não para os outros.
+
+### Classificação (`shared/financas/openfinance.ts`)
+
+O que não é gasto nem renda fica em `frtcash_cards.kind` e sai dos totais, das listas e dos relatórios. O `vaultCards` do provider já vem filtrado. O pulso do mês lê o `vaultMovimentos`.
+
+| `kind` | Quando |
+| --- | --- |
+| `transfer` | PIX/TED para o próprio CPF (documento da contraparte igual ao `taxNumber` das contas), descrição de mesma titularidade, ou par de mesmo valor saindo de uma conta do dono e entrando em outra em até 2 dias. |
+| `card_payment` | Pagamento no cartão, ou débito na conta com descrição de fatura ou com o mesmo valor de um pagamento de cartão em até 3 dias. |
+| `investment` | Aplicação e resgate (caixinha, cofrinho, CDB, RDB, tesouro...). A aplicação conta como guardado no mês. Rendimento entra como renda "Investimentos". |
+| `refund` | Crédito no cartão que não é pagamento. Abate do gasto no pulso. |
+| `normal` | O resto. Gasto usa as regras do dono, depois as regras padrão e depois a categoria da Pluggy, que é paga e no Meu Pluggy pode vir vazia. |
+
+- **Apple Pay:** uma compra no cartão que já entrou pela captura do iPhone (mesmo valor, até 1 dia de diferença) não duplica. O card do Apple Pay ganha o `fitid` e mantém título e categoria.
+- **Edição do dono:** a sincronização só muda valor, data, pendência e conta. Título, categoria e cofre ficam como o dono deixou.
+- **Remoção:** um card que sumiu da Pluggy dentro da janela só é removido se o dono não o editou.
+
+### Renovação anual
+
+A autorização do Meu Pluggy vence 1 ano depois de concedida, e a tela avisa 15 dias antes. Para renovar, repita o passo 3 de Conectar. O Item ID pode mudar: remova o vínculo antigo nos Ajustes e adicione o novo. Os ids das transações também mudam. Nesse caso a sincronização reconhece a mesma compra (mesma conta ou cartão, data, valor e loja) e reaproveita o card antigo, sem duplicar o ano.

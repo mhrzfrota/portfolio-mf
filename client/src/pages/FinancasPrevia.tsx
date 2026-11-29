@@ -28,6 +28,9 @@ function semente(): WalletCard[] {
     if (n === 5) out.push({ id: `s${i}`, title: "Salário", amount: 6500, column: "income", incomeSource: "Salário", occurredAt: data, createdAt: data, source: "recurring", vault: "personal" });
     if (n === 10) out.push({ id: `a${i}`, title: "Aluguel", amount: 1800, column: "expense", category: "Moradia", occurredAt: data, createdAt: data, source: "recurring", vault: "personal" });
     if (n === 15) out.push({ id: `p${i}`, title: "Notebook 3/10", amount: 420, column: "debt", occurredAt: data, createdAt: data, vault: "personal" });
+    // Open Finance: aplicação na caixinha e pagamento de fatura não contam como gasto.
+    if (n === 6) out.push({ id: `i${i}`, title: "Aplicação Caixinha", amount: 800, column: "expense", kind: "investment", occurredAt: data, createdAt: data, source: "openfinance", vault: "personal" });
+    if (n === 12) out.push({ id: `f${i}`, title: "Pagamento de fatura", amount: 1900, column: "expense", kind: "card_payment", occurredAt: data, createdAt: data, source: "openfinance", vault: "personal" });
   }
   return out;
 }
@@ -37,6 +40,16 @@ const TABELAS: Record<string, unknown> = {
   frtcash_capture_tokens: [{ id: "t1", label: "iPhone do Matheus", vault: "personal", token_prefix: "a1b2c3d4", created_at: new Date().toISOString(), last_used_at: new Date().toISOString(), revoked_at: null }],
   frtcash_recurring: [{ id: "r1", title: "Aluguel", amount: 1800, column_id: "expense", category: "Moradia", income_source: null, day_of_month: 10, starts_on: "2026-01-01", ends_on: null, active: true, generated_until: null }],
   frtcash_couple_plans: null,
+  frtcash_bank_links: [
+    { id: "l1", item_id: "00000000-0000-4000-8000-000000000001", bank_name: "Nubank", vault: "personal", status: "UPDATED", consent_expires_at: new Date(Date.now() + 200 * 86_400_000).toISOString(), last_sync_at: new Date().toISOString(), last_error: null, sync_started_at: null },
+    { id: "l2", item_id: "00000000-0000-4000-8000-000000000002", bank_name: "C6 Bank", vault: "personal", status: "UPDATED", consent_expires_at: new Date(Date.now() + 9 * 86_400_000).toISOString(), last_sync_at: new Date().toISOString(), last_error: null, sync_started_at: null },
+  ],
+  frtcash_bank_accounts: [
+    { id: "c1", link_id: "l1", type: "BANK", subtype: "CHECKING_ACCOUNT", name: "Nubank", number: "1234", balance: 2350.4, credit_limit: null, available_credit: null, bill_due_date: null, bill_close_date: null },
+    { id: "c2", link_id: "l1", type: "CREDIT", subtype: "CREDIT_CARD", name: "Nubank Ultravioleta", number: "9876", balance: 1240.9, credit_limit: 8000, available_credit: 6759.1, bill_due_date: "2026-12-07", bill_close_date: "2026-11-30" },
+    { id: "c3", link_id: "l2", type: "BANK", subtype: "CHECKING_ACCOUNT", name: "C6 Bank", number: "5555", balance: 410, credit_limit: null, available_credit: null, bill_due_date: null, bill_close_date: null },
+  ],
+  frtcash_bank_investments: [{ id: "v1", link_id: "l1", name: "Caixinha Reserva", type: "FIXED_INCOME", balance: 5800 }],
 };
 
 function clienteFalso() {
@@ -67,7 +80,8 @@ export default function FinancasPrevia() {
         vault,
         setVault,
         cards,
-        vaultCards: cards.filter((c) => (c.vault ?? "personal") === vault),
+        vaultCards: cards.filter((c) => (c.vault ?? "personal") === vault && (c.kind ?? "normal") === "normal"),
+        vaultMovimentos: cards.filter((c) => (c.vault ?? "personal") === vault),
         investmentGoals: {},
         rules: [],
         existingFitids: new Set<string>(),

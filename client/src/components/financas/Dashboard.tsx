@@ -1,6 +1,8 @@
 import { Link } from "wouter";
 import { useMemo, useState } from "react";
 import { useWallet } from "@/components/financas/FinancasProvider";
+import PulsoDoMes from "@/components/financas/PulsoDoMes";
+import { BancosConectados } from "@/components/financas/Bancos";
 import {
   addDaysToInputDate,
   clampMonthKey,
@@ -150,6 +152,7 @@ export default function Dashboard() {
         ) : (
           <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
             <div className="space-y-4">
+              <PulsoDoMes />
               <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-bg)] p-5 shadow-sm">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
@@ -228,6 +231,7 @@ export default function Dashboard() {
             </div>
 
             <div className="space-y-4">
+              <BancosConectados />
               <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-bg)] p-5 shadow-sm">
                 <p className="text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">
                   Quanto estou devendo

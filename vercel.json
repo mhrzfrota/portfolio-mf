@@ -1,4 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "rewrites": [{ "source": "/((?!api/).*)", "destination": "/index.html" }]
+  "rewrites": [{ "source": "/((?!api/).*)", "destination": "/index.html" }],
+  "crons": [{ "path": "/api/financas/openfinance", "schedule": "30 11 * * *" }],
+  "functions": { "api/financas/openfinance.js": { "maxDuration": 60 } }
 }

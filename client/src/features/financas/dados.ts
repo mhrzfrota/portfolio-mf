@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { CaptureEntry, CapturePaymentArgs } from "@shared/financas/captura";
 import type { CouplePlan } from "@shared/financas/coupleGoal";
-import type { CardSource, ColumnId, ExpenseCategory, IncomeSource, Vault, WalletCard } from "@shared/financas/wallet";
+import type { CardSource, ColumnId, ExpenseCategory, IncomeSource, TransactionKind, Vault, WalletCard } from "@shared/financas/wallet";
 import { toExpenseCategory, type CategoryRule } from "@shared/financas/categorize";
 
 export type InvestmentGoals = Record<string, number>;
@@ -51,6 +51,55 @@ type RequiredRecurringFields = "title" | "amount" | "column_id" | "day_of_month"
 export type RecurringInput = Pick<Recurring, RequiredRecurringFields | "vault"> &
   Partial<Pick<Recurring, "id" | "category" | "income_source" | "ends_on" | "active">>;
 
+export type BankLink = OwnedRecord & {
+  item_id: string;
+  bank_name: string;
+  status: string | null;
+  consent_expires_at: string | null;
+  sync_started_at: string | null;
+  last_sync_at: string | null;
+  last_error: string | null;
+};
+
+type CamposVinculo = Pick<BankLink, "item_id" | "bank_name" | "vault">;
+export type BankLinkInput = CamposVinculo & { id?: string };
+
+export type BankAccount = {
+  id: string;
+  user_id: string;
+  link_id: string;
+  type: string;
+  subtype: string | null;
+  name: string;
+  number: string | null;
+  balance: number;
+  credit_limit: number | null;
+  available_credit: number | null;
+  bill_due_date: string | null;
+  bill_close_date: string | null;
+  updated_at: string;
+};
+
+export type BankInvestment = {
+  id: string;
+  user_id: string;
+  link_id: string;
+  name: string;
+  type: string;
+  balance: number;
+  updated_at: string;
+};
+
+export type Json = string | number | boolean | null | Json[] | { [chave: string]: Json };
+
+type ContagemSincronizacao = { novos: number; atualizados: number; removidos: number };
+
+export type RespostaOpenFinance = {
+  ok: boolean;
+  links: (ContagemSincronizacao & { bank_name: string; status: string; erro?: string })[];
+  terminou_em: string;
+};
+
 export type Database = {
   public: {
     Tables: {
@@ -64,6 +113,11 @@ export type Database = {
           vault: Vault;
           fitid: string | null;
           source: CardSource;
+          kind: TransactionKind;
+          pending: boolean;
+          bank_account_id: string | null;
+          /** Só o servidor lê (proteção da remoção); a tela não usa. */
+          owner_edited_at?: string | null;
           merchant_key: string | null;
           card_label: string | null;
           recurring_id: string | null;
@@ -84,6 +138,10 @@ export type Database = {
           vault?: Vault;
           fitid?: string | null;
           source?: CardSource;
+          kind?: TransactionKind;
+          pending?: boolean;
+          bank_account_id?: string | null;
+          owner_edited_at?: string | null;
           merchant_key?: string | null;
           card_label?: string | null;
           recurring_id?: string | null;
@@ -104,6 +162,10 @@ export type Database = {
           vault?: Vault;
           fitid?: string | null;
           source?: CardSource;
+          kind?: TransactionKind;
+          pending?: boolean;
+          bank_account_id?: string | null;
+          owner_edited_at?: string | null;
           merchant_key?: string | null;
           card_label?: string | null;
           recurring_id?: string | null;
@@ -115,6 +177,25 @@ export type Database = {
           created_at?: string;
           updated_at?: string;
         };
+        Relationships: [];
+      };
+      frtcash_bank_links: {
+        Row: BankLink;
+        Insert: Pick<BankLink, "item_id" | "bank_name"> & Partial<Pick<BankLink, "user_id" | "vault">>;
+        // O banco só deixa o dono mudar os campos do vínculo; o estado da coleta é da service role.
+        Update: Partial<CamposVinculo & Pick<BankLink, "status" | "consent_expires_at" | "last_error" | "sync_started_at" | "last_sync_at">>;
+        Relationships: [];
+      };
+      frtcash_bank_accounts: {
+        Row: BankAccount;
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      frtcash_bank_investments: {
+        Row: BankInvestment;
+        Insert: never;
+        Update: never;
         Relationships: [];
       };
       frtcash_couple_plans: {
@@ -204,6 +285,26 @@ export type Database = {
     };
     Views: Record<string, never>;
     Functions: {
+      frtcash_claim_bank_sync: {
+        Args: { p_user_id: string };
+        Returns: string | null;
+      };
+      frtcash_apply_bank_sync: {
+        Args: {
+          p_user_id: string;
+          p_link_id: string;
+          p_started_at: string;
+          p_item_id: string;
+          p_vault: Vault;
+          p_de: string;
+          p_ate: string;
+          p_accounts: Json;
+          p_investments: Json;
+          p_cards: Json;
+          p_removals: Json;
+        };
+        Returns: ContagemSincronizacao;
+      };
       frtcash_create_capture_token: {
         Args: { p_label: string; p_vault?: Vault };
         Returns: CreatedCaptureToken;
@@ -235,6 +336,9 @@ export function rowToCard(row: Database["public"]["Tables"]["frtcash_cards"]["Ro
     createdAt: row.created_at,
     ...(row.fitid ? { fitid: row.fitid } : {}),
     source: row.source ?? (row.fitid ? "ofx" : "manual"),
+    kind: row.kind ?? "normal",
+    pending: row.pending ?? false,
+    ...(row.bank_account_id != null ? { bankAccountId: row.bank_account_id } : {}),
     ...(row.merchant_key != null ? { merchantKey: row.merchant_key } : {}),
     ...(row.card_label != null ? { cardLabel: row.card_label } : {}),
     ...(row.recurring_id != null ? { recurringId: row.recurring_id } : {}),
@@ -258,6 +362,9 @@ export function cardToRow(
     vault: card.vault ?? "personal",
     fitid: card.fitid ?? null,
     source: card.source ?? (card.fitid ? "ofx" : "manual"),
+    kind: card.kind ?? "normal",
+    pending: card.pending ?? false,
+    bank_account_id: card.bankAccountId ?? null,
     merchant_key: card.merchantKey ?? null,
     card_label: card.cardLabel ?? null,
     recurring_id: card.recurringId ?? null,
@@ -528,4 +635,81 @@ export async function saveCouplePlan(client: FrtcSupabaseClient, userId: string,
   const { error } = await client.from("frtcash_couple_plans")
     .upsert({ user_id: userId, plan }, { onConflict: "user_id" });
   if (error) throw new Error("Não foi possível salvar a Meta a Dois.");
+}
+
+export async function loadBankLinks(client: FrtcSupabaseClient): Promise<BankLink[]> {
+  const resultado = await client.from("frtcash_bank_links").select("*").order("bank_name");
+  return requireData(resultado, "Não foi possível carregar os vínculos bancários.");
+}
+
+export async function saveBankLink(client: FrtcSupabaseClient, vinculo: BankLinkInput): Promise<BankLink> {
+  const campos = {
+    item_id: vinculo.item_id.trim(),
+    bank_name: vinculo.bank_name.trim(),
+    vault: vinculo.vault,
+  };
+  const tabela = client.from("frtcash_bank_links");
+  const pedido = vinculo.id
+    ? tabela.update(campos).eq("id", vinculo.id)
+    : tabela.upsert(campos, { onConflict: "user_id,item_id" });
+  return requireData(await pedido.select("*").single(), "Não foi possível salvar o vínculo bancário.");
+}
+
+export async function deleteBankLink(client: FrtcSupabaseClient, id: string): Promise<void> {
+  const { error } = await client.from("frtcash_bank_links").delete().eq("id", id);
+  if (error) throw new Error("Não foi possível excluir o vínculo bancário.");
+}
+
+export async function loadBankAccounts(client: FrtcSupabaseClient): Promise<BankAccount[]> {
+  const resultado = await client.from("frtcash_bank_accounts").select("*").order("name");
+  return requireData(resultado, "Não foi possível carregar as contas bancárias.");
+}
+
+export async function loadBankInvestments(client: FrtcSupabaseClient): Promise<BankInvestment[]> {
+  const resultado = await client.from("frtcash_bank_investments").select("*").order("name");
+  return requireData(resultado, "Não foi possível carregar os investimentos.");
+}
+
+function ehObjeto(valor: unknown): valor is Record<string, unknown> {
+  return typeof valor === "object" && valor !== null && !Array.isArray(valor);
+}
+
+function ehResultadoVinculo(valor: unknown): valor is RespostaOpenFinance["links"][number] {
+  return ehObjeto(valor)
+    && typeof valor.bank_name === "string"
+    && typeof valor.status === "string"
+    && typeof valor.novos === "number"
+    && typeof valor.atualizados === "number"
+    && typeof valor.removidos === "number"
+    && (valor.erro === undefined || typeof valor.erro === "string");
+}
+
+function ehRespostaOpenFinance(valor: unknown): valor is RespostaOpenFinance {
+  return ehObjeto(valor)
+    && typeof valor.ok === "boolean"
+    && typeof valor.terminou_em === "string"
+    && Array.isArray(valor.links)
+    && valor.links.every(ehResultadoVinculo);
+}
+
+export async function syncOpenFinance(client: FrtcSupabaseClient): Promise<RespostaOpenFinance> {
+  const { data, error } = await client.auth.getSession();
+  const token = data.session?.access_token;
+  if (error || !token) throw new Error("Sessão expirada. Entre novamente.");
+
+  const resposta = await fetch("/api/financas/openfinance", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}` },
+  }).catch(() => {
+    throw new Error("Não foi possível conectar ao servidor para sincronizar os bancos.");
+  });
+  const corpo: unknown = await resposta.json().catch(() => null);
+  if (resposta.ok && ehRespostaOpenFinance(corpo)) return corpo;
+
+  if (ehObjeto(corpo)) {
+    const mensagem = corpo.erro ?? corpo.message ?? corpo.error;
+    if (typeof mensagem === "string" && mensagem.trim()) throw new Error(mensagem);
+  }
+  if (!resposta.ok) throw new Error(`Não foi possível sincronizar os bancos (HTTP ${resposta.status}).`);
+  throw new Error("Resposta inválida ao sincronizar os bancos.");
 }

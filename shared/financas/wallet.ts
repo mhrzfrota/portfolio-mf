@@ -1,6 +1,8 @@
 export type ColumnId = "income" | "expense" | "debt";
 
-export type CardSource = "manual" | "ofx" | "apple_pay" | "recurring";
+export type CardSource = "manual" | "ofx" | "apple_pay" | "recurring" | "openfinance";
+
+export type TransactionKind = "normal" | "transfer" | "card_payment" | "investment" | "refund";
 
 export type Vault = "personal" | "work";
 
@@ -47,6 +49,9 @@ export interface WalletCard {
   vault?: Vault;
   fitid?: string;
   source?: CardSource;
+  kind?: TransactionKind;
+  pending?: boolean;
+  bankAccountId?: string;
   merchantKey?: string;
   cardLabel?: string;
   recurringId?: string;
@@ -178,7 +183,9 @@ export function editableAmount(value: number): string {
 }
 
 export function sumByColumn(cards: WalletCard[], col: ColumnId): number {
-  return cards.filter((c) => c.column === col).reduce((s, c) => s + c.amount, 0);
+  return cards
+    .filter((card) => card.column === col && (card.kind ?? "normal") === "normal")
+    .reduce((total, card) => total + card.amount, 0);
 }
 
 export function daysRemainingInMonth(monthKey: string): number {
