@@ -52,6 +52,9 @@ const DEFAULT_EXPENSE_RULES: [string, ExpenseCategory][] = [
   ["combustiveis", "Gasolina"],
   // Recarga de carro elétrico conta como combustível, não como conta de luz.
   ["tupinamba energia", "Gasolina"],
+  ["recarga ev", "Gasolina"],
+  ["eletroposto", "Gasolina"],
+  ["spott", "Gasolina"],
   // Alimentação
   ["ifood", "Alimentação"],
   ["ifd", "Alimentação"],
@@ -59,6 +62,7 @@ const DEFAULT_EXPENSE_RULES: [string, ExpenseCategory][] = [
   // Intermediador de pagamento: o nome "mercado" não diz o que foi comprado.
   ["mercado pago", "Outros"],
   ["mercado", "Alimentação"],
+  ["alimentos", "Alimentação"],
   ["supermerc", "Alimentação"],
   ["atacad", "Alimentação"],
   ["carrefour", "Alimentação"],
@@ -115,6 +119,8 @@ const DEFAULT_EXPENSE_RULES: [string, ExpenseCategory][] = [
   ["academia", "Assinaturas"],
   ["smart fit", "Assinaturas"],
   ["smartfit", "Assinaturas"],
+  ["wellhub", "Assinaturas"],
+  ["gympass", "Assinaturas"],
   // Moradia
   ["aluguel", "Moradia"],
   ["condominio", "Moradia"],
