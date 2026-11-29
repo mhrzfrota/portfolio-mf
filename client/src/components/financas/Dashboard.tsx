@@ -1,5 +1,6 @@
 import { Link } from "wouter";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ComponentType } from "react";
+import { ArrowDownCircle, ArrowUpCircle, CalendarClock, Landmark, ListPlus, PieChart, Telescope, Wallet, Receipt } from "lucide-react";
 import { useWallet } from "@/components/financas/FinancasProvider";
 import PulsoDoMes from "@/components/financas/PulsoDoMes";
 import { BancosConectados } from "@/components/financas/Bancos";
@@ -119,24 +120,28 @@ export default function Dashboard() {
 
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <StatTile
+              icon={Wallet}
               label="Dinheiro hoje"
               value={overview.moneyToday}
               hint="Tudo que entrou menos o que saiu até hoje"
               tone="teal"
             />
             <StatTile
+              icon={ArrowDownCircle}
               label={`A receber (${HORIZON_DAYS} dias)`}
               value={overview.toReceive}
               hint="Receitas futuras já lançadas"
               tone="slate"
             />
             <StatTile
+              icon={ArrowUpCircle}
               label={`A pagar (${HORIZON_DAYS} dias)`}
               value={overview.toPay}
               hint="Gastos e parcelas que vão vencer"
               tone="orange"
             />
             <StatTile
+              icon={Telescope}
               label={`Daqui a ${HORIZON_DAYS} dias`}
               value={overview.projection}
               hint="Dinheiro hoje + a receber - a pagar"
@@ -156,8 +161,8 @@ export default function Dashboard() {
               <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-bg)] p-5 shadow-sm">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <p className="text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">
-                      Resumo do mês
+                    <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">
+                      <Receipt className="h-3.5 w-3.5" aria-hidden /> Resumo do mês
                     </p>
                     <h2 className="text-lg font-bold text-[var(--text)]">{getMonthLabel(selectedMonth)}</h2>
                   </div>
@@ -183,24 +188,24 @@ export default function Dashboard() {
               <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-bg)] p-5 shadow-sm">
                 <div className="flex items-center justify-between gap-3">
                   <div>
-                    <p className="text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">
-                      Para onde foi o dinheiro
+                    <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">
+                      <PieChart className="h-3.5 w-3.5" aria-hidden /> Para onde foi o dinheiro
                     </p>
                     <h2 className="text-lg font-bold text-[var(--text)]">
                       Gastos por categoria - {getMonthLabel(selectedMonth)}
                     </h2>
                   </div>
                   <Link
-                    href="/financas/importar"
+                    href="/financas/relatorios"
                     className="whitespace-nowrap rounded-lg border border-[var(--border-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--text-muted)] transition-colors hover:bg-[var(--control-bg-hover)] hover:text-[var(--text)]"
                   >
-                    Importar extrato
+                    Ver relatórios
                   </Link>
                 </div>
 
                 {expenseByCategory.length === 0 ? (
                   <p className="mt-4 rounded-xl border border-dashed border-[var(--border-subtle)] px-3 py-4 text-sm text-[var(--text-muted)]">
-                    Nenhum gasto lançado neste mês. Importe um extrato ou lance manualmente.
+                    Nenhum gasto neste mês ainda. Os do banco entram sozinhos todo dia às 8h30.
                   </p>
                 ) : (
                   <ul className="mt-4 space-y-4">
@@ -233,8 +238,8 @@ export default function Dashboard() {
             <div className="space-y-4">
               <BancosConectados />
               <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-bg)] p-5 shadow-sm">
-                <p className="text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">
-                  Quanto estou devendo
+                <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">
+                  <Landmark className="h-3.5 w-3.5" aria-hidden /> Quanto estou devendo
                 </p>
                 <h2 className="mt-2 text-2xl font-bold tabular-nums text-[var(--text)]">
                   {formatBRL(overview.openDebtTotal)}
@@ -265,8 +270,8 @@ export default function Dashboard() {
               <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-bg)] p-5 shadow-sm">
                 <div className="flex items-center justify-between gap-3">
                   <div>
-                    <p className="text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">
-                      O que vem por aí
+                    <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">
+                      <CalendarClock className="h-3.5 w-3.5" aria-hidden /> O que vem por aí
                     </p>
                     <h2 className="text-lg font-bold text-[var(--text)]">Próximos lançamentos</h2>
                   </div>
@@ -274,7 +279,7 @@ export default function Dashboard() {
                     href="/financas/lancamentos"
                     className="whitespace-nowrap rounded-lg border border-[var(--border-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--text-muted)] transition-colors hover:bg-[var(--control-bg-hover)] hover:text-[var(--text)]"
                   >
-                    Lançar
+                    <span className="inline-flex items-center gap-1"><ListPlus className="h-3.5 w-3.5" aria-hidden /> Lançar</span>
                   </Link>
                 </div>
 
@@ -299,11 +304,13 @@ export default function Dashboard() {
 }
 
 function StatTile({
+  icon: Icon,
   label,
   value,
   hint,
   tone,
 }: {
+  icon: ComponentType<{ className?: string }>;
   label: string;
   value: number;
   hint: string;
@@ -319,7 +326,10 @@ function StatTile({
         color: `var(--stat-${tone}-text)`,
       }}
     >
-      <p className="text-xs font-medium uppercase tracking-wide opacity-80">{label}</p>
+      <p className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide opacity-80">
+        <Icon className="h-3.5 w-3.5 shrink-0" />
+        {label}
+      </p>
       <p
         className={`mt-1 text-lg font-bold tabular-nums sm:text-xl ${
           negative ? "text-[var(--negative-value)]" : ""
@@ -387,10 +397,10 @@ function UpcomingRow({ card }: { card: WalletCard }) {
 function Onboarding({ vaultLabel }: { vaultLabel: string }) {
   const steps = [
     {
-      title: "Importe seu extrato",
-      text: "Baixe o arquivo OFX no app do seu banco (Nubank, Itaú, Inter...) e solte na tela Importar extrato. O app reconhece e categoriza os gastos sozinho.",
-      href: "/importar",
-      cta: "Importar extrato",
+      title: "Conecte seus bancos",
+      text: "Em Ajustes, cole o Item ID de cada banco conectado no Meu Pluggy. Os gastos e entradas passam a chegar sozinhos todo dia, já separados por categoria.",
+      href: "/ajustes#bancos",
+      cta: "Conectar bancos",
     },
     {
       title: "Lance o que vem por aí",

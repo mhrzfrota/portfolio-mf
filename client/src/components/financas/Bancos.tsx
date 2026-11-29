@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Link } from "wouter";
-import { CreditCard, Landmark, RefreshCw, TrendingUp } from "lucide-react";
+import { CircleAlert, CreditCard, Landmark, Plus, RefreshCw, Trash2, TrendingUp } from "lucide-react";
 import { useWallet } from "@/components/financas/FinancasProvider";
 import {
   deleteBankLink,
@@ -137,7 +137,9 @@ export function BancosConectados() {
     <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-bg)] p-5 shadow-sm">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">Seus bancos</p>
+          <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">
+            <Landmark className="h-3.5 w-3.5" aria-hidden /> Seus bancos
+          </p>
           <p className="mt-0.5 text-xs text-[var(--text-muted)]">
             {ultima ? `Atualizado ${quando.format(new Date(ultima))}` : "Ainda não sincronizado"}
           </p>
@@ -162,6 +164,7 @@ export function BancosConectados() {
       )}
       {vencendo.map((l) => (
         <p key={l.id} className="mt-3 rounded-xl bg-[var(--danger-soft)] px-3 py-2 text-xs font-medium text-[var(--danger)]">
+          <CircleAlert className="mr-1 inline h-3.5 w-3.5 align-[-2px]" aria-hidden />
           A autorização do {l.bank_name} vence em {Math.max(0, diasAte(l.consent_expires_at) ?? 0)} dias. Renove no Meu Pluggy.
         </p>
       ))}
@@ -182,6 +185,9 @@ export function BancosConectados() {
         <ul className="mt-4 divide-y divide-[var(--border-subtle)]">
           {[...correntes, ...cartoes].map((c) => (
             <li key={c.id} className="flex items-center gap-3 py-2.5">
+              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[var(--surface-muted)] text-[var(--text-muted)]">
+                {c.type === "CREDIT" ? <CreditCard className="h-4 w-4" aria-hidden /> : <Landmark className="h-4 w-4" aria-hidden />}
+              </span>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-semibold text-[var(--text)]">
                   {c.name}
@@ -274,8 +280,15 @@ export function ConectarBancos() {
 
   return (
     <section id="bancos" className="scroll-mt-20 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-bg)] p-5 shadow-sm">
-      <p className="text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">Open Finance</p>
-      <h2 className="text-lg font-bold text-[var(--text)]">Bancos conectados</h2>
+      <div className="flex items-center gap-3">
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl cor-forte bg-[#0C2AFE] text-white shadow-[0_6px_16px_-8px_rgba(12,42,254,0.9)]">
+          <Landmark className="h-5 w-5" aria-hidden />
+        </span>
+        <div className="min-w-0">
+          <p className="text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">Open Finance</p>
+          <h2 className="text-lg font-bold leading-tight text-[var(--text)]">Bancos conectados</h2>
+        </div>
+      </div>
       <p className="mt-2 text-sm leading-relaxed text-[var(--text-muted)]">
         Conecte os bancos no Meu Pluggy e, no painel da Pluggy, em Aplicações &gt; Demo &gt; Conectar Conta, escolha
         MeuPluggy. Cole aqui o Item ID de cada banco. Os lançamentos entram todo dia às 8h30, e transferência entre suas
@@ -294,6 +307,7 @@ export function ConectarBancos() {
                 const dias = diasAte(l.consent_expires_at);
                 return (
                   <li key={l.id} className="flex flex-wrap items-center gap-3 px-3 py-2.5">
+                    <Avatar nome={l.bank_name} />
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-semibold text-[var(--text)]">
                         {l.bank_name}{" "}
@@ -310,8 +324,8 @@ export function ConectarBancos() {
                         {dias !== null && ` · autorização vence em ${Math.max(0, dias)} dias`}
                       </p>
                     </div>
-                    <button type="button" onClick={() => void remover(l)} className={ghost}>
-                      Remover
+                    <button type="button" onClick={() => void remover(l)} className={ghost} aria-label={`Remover ${l.bank_name}`}>
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden /> <span className="hidden sm:inline">Remover</span>
                     </button>
                   </li>
                 );
@@ -343,7 +357,7 @@ export function ConectarBancos() {
               disabled={salvando || !banco.trim() || !item.trim()}
               className="h-10 rounded-lg bg-[var(--button-primary-bg)] px-4 text-sm font-bold text-[var(--button-primary-text)] transition-colors hover:bg-[var(--button-primary-hover)] disabled:opacity-50"
             >
-              {salvando ? "Salvando" : "Adicionar"}
+              <span className="inline-flex items-center gap-1.5"><Plus className="h-4 w-4" aria-hidden />{salvando ? "Salvando" : "Adicionar"}</span>
             </button>
           </form>
           {erro && <p className="mt-2 text-xs font-medium text-[var(--danger)]" role="alert">{erro}</p>}
@@ -364,5 +378,28 @@ export function ConectarBancos() {
         </>
       )}
     </section>
+  );
+}
+
+const CORES_BANCO: Record<string, string> = {
+  nubank: "#820AD1",
+  picpay: "#21C25E",
+  c6: "#242424",
+  bradesco: "#CC092F",
+  inter: "#FF7A00",
+  itau: "#EC7000",
+};
+
+function Avatar({ nome }: { nome: string }) {
+  const chave = nome.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const cor = Object.entries(CORES_BANCO).find(([k]) => chave.includes(k))?.[1] ?? "#0C2AFE";
+  return (
+    <span
+      className="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-xs font-bold text-white ring-1 ring-white/10"
+      style={{ background: cor }}
+      aria-hidden
+    >
+      {nome.trim().slice(0, 2).toUpperCase()}
+    </span>
   );
 }

@@ -1649,3 +1649,84 @@
 @media (prefers-reduced-motion: reduce) { .frtcash .animate-card-in { animation: none; } }
 /* Colunas de grade podem encolher no celular (a tabela larga já rola dentro do próprio cartão). */
 .frtcash .grid > * { min-width: 0; }
+
+/* ── Dock do sistema interno ─────────────────────────────────────────
+   O dock é sempre tinta escura, nos dois temas: as cores aqui são fixas e não
+   passam pela troca de --color-white do tema claro. */
+.interno .dock-item { color: rgba(236, 239, 245, 0.58); }
+.interno .dock-item:hover { color: #ffffff; }
+.interno .dock-item.dock-ativo { color: #ffffff; }
+.interno .dock-item:focus-visible { outline: 2px solid #8fa0ff; outline-offset: -2px; }
+
+/* ── Tema escuro (Finanças) ──────────────────────────────────────────
+   Desfaz a troca do tema claro (as telas internas nasceram escuras) e define
+   o sistema de cores do painel: fundo grafite, superfícies em degraus, o azul
+   royal da MF como ação e verde/laranja/vermelho só para dinheiro. */
+:root:has(.interno-escuro),
+.interno.interno-escuro {
+  --color-white: #ffffff;
+  --color-black: #0b0d12;
+  --i-bg: #0b0d12;
+  --i-s1: #13161d;
+  --i-s2: #171a22;
+  --i-s3: #1e222c;
+  --i-linha: rgba(255, 255, 255, 0.07);
+}
+:root:has(.interno-escuro) body { background: #0b0d12; }
+.interno-escuro .frtcash {
+  --surface-bg: #13161d;
+  --surface-strong: rgba(19, 22, 29, 0.8);
+  --surface-muted: #1a1e27;
+  --column-bg: #232836;
+  --card-bg: #161a22;
+  --input-bg: #0f1218;
+  --control-bg: #171a22;
+  --control-bg-hover: #222733;
+  --button-primary-bg: #0c2afe;
+  --button-primary-hover: #2b46ff;
+  --button-primary-text: #ffffff;
+  --accent-income: #2dd4bf;
+  --accent-expense: #fb923c;
+  --accent-debt: #f87171;
+  --text: #eef1f6;
+  --text-muted: #8c94a8;
+  --border-subtle: rgba(255, 255, 255, 0.07);
+  --ring-subtle: rgba(255, 255, 255, 0.06);
+  --danger-soft: rgba(248, 113, 113, 0.12);
+  --danger: #fca5a5;
+  --negative-value: #f87171;
+  --income-tag-bg: rgba(45, 212, 191, 0.12);
+  --income-tag-text: #5eead4;
+  --income-tag-ring: rgba(45, 212, 191, 0.28);
+  --expense-tag-bg: rgba(251, 146, 60, 0.12);
+  --expense-tag-text: #fdba74;
+  --expense-tag-ring: rgba(251, 146, 60, 0.28);
+  --debt-tag-bg: rgba(248, 113, 113, 0.12);
+  --debt-tag-text: #fca5a5;
+  --debt-tag-ring: rgba(248, 113, 113, 0.28);
+  --stat-teal-from: rgba(45, 212, 191, 0.16);
+  --stat-teal-to: rgba(45, 212, 191, 0.04);
+  --stat-teal-text: #ccfbf1;
+  --stat-teal-ring: rgba(45, 212, 191, 0.22);
+  --stat-orange-from: rgba(251, 146, 60, 0.16);
+  --stat-orange-to: rgba(251, 146, 60, 0.04);
+  --stat-orange-text: #ffedd5;
+  --stat-orange-ring: rgba(251, 146, 60, 0.22);
+  --stat-red-from: rgba(248, 113, 113, 0.16);
+  --stat-red-to: rgba(248, 113, 113, 0.04);
+  --stat-red-text: #fee2e2;
+  --stat-red-ring: rgba(248, 113, 113, 0.22);
+  --stat-slate-from: rgba(148, 163, 184, 0.12);
+  --stat-slate-to: rgba(148, 163, 184, 0.03);
+  --stat-slate-text: #e2e8f0;
+  --stat-slate-ring: rgba(148, 163, 184, 0.18);
+  --stat-indigo-from: rgba(12, 42, 254, 0.28);
+  --stat-indigo-to: rgba(12, 42, 254, 0.08);
+  --stat-indigo-text: #e0e7ff;
+  --stat-indigo-ring: rgba(99, 122, 255, 0.35);
+  --scrollbar-thumb: rgba(255, 255, 255, 0.14);
+}
+/* Sombra clara some no escuro: os cartões se separam pela borda e por um brilho fino no topo. */
+.interno-escuro .frtcash .shadow-sm { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03); }
+.interno-escuro .frtcash input[type="month"],
+.interno-escuro .frtcash input[type="date"] { color-scheme: dark; }

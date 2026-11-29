@@ -5,6 +5,7 @@ import { afterAll, beforeAll, beforeEach, expect, test } from "vitest";
 const ler = (nome: string) => readFileSync(new URL(`../../supabase/migrations/${nome}`, import.meta.url), "utf8");
 const m10 = ler("0010_financas.sql");
 const m11 = ler("0011_openfinance.sql");
+const m12 = ler("0012_openfinance_titulos.sql");
 const dono = "11111111-1111-4111-8111-111111111111";
 const outro = "22222222-2222-4222-8222-222222222222";
 const db = new PGlite();
@@ -24,6 +25,8 @@ beforeAll(async () => {
   await db.exec(m10.replace("create extension if not exists pgcrypto;", "").replace(localPgcrypto, "v_crypto_schema := 'extensions';"));
   await db.exec(m11);
   await db.exec(m11); // reaplicável
+  await db.exec(m12);
+  await db.exec(m12);
 }, 30000);
 
 beforeEach(async () => {
@@ -161,4 +164,15 @@ test("id da transação já usado por outro card não quebra a gravação", asyn
   expect(await aplicar(link, inicio, [card()])).toEqual({ novos: 1, atualizados: 0, removidos: 0 });
   const ids = (await db.query<{ id: string }>("select id from frtcash_cards where fitid = 'of:t1'")).rows;
   expect(ids[0].id).toMatch(/^of-t1-[0-9a-f]{8}$/);
+});
+
+test("0012: card não editado acompanha o título novo; editado fica", async () => {
+  const link = await vincular();
+  const inicio = (await reservar())!;
+  await aplicar(link, inicio, [card({ title: "PIX enviado" }), card({ id: "of-t2", fitid: "of:t2", title: "PIX enviado" })]);
+  await como("authenticated", dono, "update frtcash_cards set title = 'Meu nome' where id = 'of-t2'");
+  expect(await aplicar(link, inicio, [card({ title: "Pix · Padaria" }), card({ id: "of-t2", fitid: "of:t2", title: "Pix · Outra" })]))
+    .toEqual({ novos: 0, atualizados: 1, removidos: 0 });
+  const linhas = (await db.query<{ id: string; title: string }>("select id, title from frtcash_cards order by id")).rows;
+  expect(linhas).toEqual([{ id: "of-t1", title: "Pix · Padaria" }, { id: "of-t2", title: "Meu nome" }]);
 });

@@ -93,7 +93,7 @@ Os lançamentos dos bancos do dono entram sozinhos, uma vez por dia, pelo [Meu P
 | `PLUGGY_CLIENT_SECRET` | Client Secret da mesma aplicação. Vale 180 dias: quando vence, o `/auth` responde `CLIENT_SECRET_EXPIRED` e a tela mostra "O segredo de cliente da Pluggy expirou". |
 | `FINANCAS_DONO_ID` | UUID do usuário dono no Supabase. A rota só sincroniza para ele: o JWT de outro usuário (o parceiro do Radar, por exemplo) recebe 403. |
 | `CRON_SECRET` | Segredo do cron da Vercel. A Vercel envia `Authorization: Bearer $CRON_SECRET` no GET agendado. |
-| `SUPABASE_SERVICE_ROLE_KEY` | Já existe. A gravação usa os RPCs `frtcash_claim_bank_sync` e `frtcash_apply_bank_sync`, liberados só para a service role. |
+| `SUPABASE_SERVICE_ROLE_KEY` | Chave secreta do Supabase (Project Settings > API Keys, a `service_role` ou secret key). A gravação usa os RPCs `frtcash_claim_bank_sync` e `frtcash_apply_bank_sync`, liberados só para a service role. Nunca com prefixo `VITE_`: o Vite põe essas no navegador. |
 
 Falta de env responde 503 com o nome da env, nunca com o valor.
 

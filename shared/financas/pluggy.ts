@@ -72,6 +72,7 @@ const esquemaConta = z.object({
   }).nullish(),
 });
 const participante = z.object({
+  name: textoOpcional,
   documentNumber: z.object({ value: textoOpcional }).nullish(),
 }).nullish();
 const esquemaTransacao = z.object({

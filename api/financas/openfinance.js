@@ -311,7 +311,7 @@ function classificar(tx, conta, ctx) {
   if (!cartao && (ctx.pares ?? paresDeTransferencia(ctx.todas, ctx.contas)).has(tx.id)) return base("transfer");
   if (cartao && !saida) return { kind: "refund", column: "income", category: null, incomeSource: null };
   if (saida) {
-    const titulo = tx.merchant?.name || tx.description;
+    const titulo = [tx.merchant?.name, tx.paymentData?.receiver?.name].filter(Boolean).join(" ") || tx.description;
     const category = suggestCategory(`${titulo} ${tx.description}`, ctx.regras) ?? categoriaDaPluggy(categoriaPluggy) ?? "Outros";
     return { kind: "normal", column: "expense", category, incomeSource: null };
   }
@@ -340,8 +340,16 @@ function categoriaDaPluggy(categoria) {
   for (const [termos, destino] of MAPA_PLUGGY) if (contem(categoria, termos)) return destino;
   return null;
 }
+var GENERICA = /^(pix|ted|doc|transf\w*|transfer[eê]ncia)( (enviad[oa]|recebid[oa]|realizad[oa]))?$/i;
+function nomeProprio(nome) {
+  if (nome !== nome.toUpperCase()) return nome;
+  return nome.toLowerCase().replace(/(^|\s)(\p{L})/gu, (m, esp, l) => esp + l.toUpperCase()).replace(/\s(D[aeo]s?|E)\s/g, (m) => m.toLowerCase());
+}
 function tituloDe(tx) {
-  const bruto = (tx.merchant?.name || tx.description || tx.descriptionRaw || "Lan\xE7amento do banco").replace(/\s+/g, " ").trim();
+  const descricao = (tx.description || tx.descriptionRaw || "").replace(/\s+/g, " ").trim();
+  const outraPonta = (tx.type === "DEBIT" ? tx.paymentData?.receiver?.name : tx.paymentData?.payer?.name)?.replace(/\s+/g, " ").trim();
+  const comNome = outraPonta && (!descricao || GENERICA.test(normalizeText(descricao))) ? `${descricao ? descricao.split(" ")[0].toUpperCase() === "PIX" ? "Pix" : descricao : "Pix"} \xB7 ${nomeProprio(outraPonta)}` : null;
+  const bruto = (tx.merchant?.name || comNome || descricao || "Lan\xE7amento do banco").replace(/\s+/g, " ").trim();
   const meta = tx.creditCardMetadata;
   const parcela = meta?.installmentNumber && meta.totalInstallments && meta.totalInstallments > 1 ? ` (${meta.installmentNumber}/${meta.totalInstallments})` : "";
   return (bruto.slice(0, 120 - parcela.length) + parcela).trim();
@@ -528,6 +536,7 @@ var esquemaConta = z.object({
   }).nullish()
 });
 var participante = z.object({
+  name: textoOpcional,
   documentNumber: z.object({ value: textoOpcional }).nullish()
 }).nullish();
 var esquemaTransacao = z.object({

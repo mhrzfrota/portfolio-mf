@@ -295,3 +295,18 @@ describe("segunda revisão", () => {
     expect(deduplicarRenovacao([linha({ column_id: "income", kind: "refund" })], [debito], op()).atualizar).toEqual([]);
   });
 });
+
+describe("título do PIX", () => {
+  it("descrição genérica ganha o nome da outra ponta", () => {
+    const enviado = tx(corrente, "DEBIT", -30, "PIX enviado", { paymentData: { receiver: { name: "PADARIA DO EXEMPLO LTDA" } } });
+    const recebido = tx(corrente, "CREDIT", 80, "PIX recebido", { paymentData: { payer: { name: "Fulana de Exemplo" } } });
+    const [a, b] = paraLinhas([enviado, recebido], contas, link, []);
+    expect(a.title).toBe("Pix · Padaria do Exemplo Ltda");
+    expect(b.title).toBe("Pix · Fulana de Exemplo");
+    expect(a.category).toBe("Alimentação");
+  });
+  it("descrição que já diz algo fica como está", () => {
+    const [l] = paraLinhas([tx(corrente, "DEBIT", -30, "Conta de luz", { paymentData: { receiver: { name: "ENERGIA SA" } } })], contas, link, []);
+    expect(l.title).toBe("Conta de luz");
+  });
+});

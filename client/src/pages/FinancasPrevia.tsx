@@ -98,7 +98,7 @@ export default function FinancasPrevia() {
     [cards, vault, oculto]
   );
   return (
-    <InternalShell title="Finanças (prévia)">
+    <InternalShell title="Finanças (prévia)" escuro>
       <WalletContext.Provider value={valor}>
         <FinancasConteudo />
       </WalletContext.Provider>

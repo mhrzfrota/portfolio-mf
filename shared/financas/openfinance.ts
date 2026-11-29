@@ -213,7 +213,7 @@ export function classificar(
 
   // 5. Gasto ou renda de verdade.
   if (saida) {
-    const titulo = tx.merchant?.name || tx.description;
+    const titulo = [tx.merchant?.name, tx.paymentData?.receiver?.name].filter(Boolean).join(" ") || tx.description;
     const category = suggestCategory(`${titulo} ${tx.description}`, ctx.regras) ?? categoriaDaPluggy(categoriaPluggy) ?? "Outros";
     return { kind: "normal", column: "expense", category, incomeSource: null };
   }
@@ -245,8 +245,23 @@ function categoriaDaPluggy(categoria: string): ExpenseCategory | null {
   return null;
 }
 
+// Descrições que não dizem nada sozinhas ("PIX enviado"): o título ganha o nome da outra ponta.
+const GENERICA = /^(pix|ted|doc|transf\w*|transfer[eê]ncia)( (enviad[oa]|recebid[oa]|realizad[oa]))?$/i;
+
+function nomeProprio(nome: string): string {
+  // Bancos mandam o nome em caixa alta: "FULANO DE TAL" vira "Fulano de Tal".
+  if (nome !== nome.toUpperCase()) return nome;
+  return nome.toLowerCase().replace(/(^|\s)(\p{L})/gu, (m, esp: string, l: string) => esp + l.toUpperCase())
+    .replace(/\s(D[aeo]s?|E)\s/g, (m) => m.toLowerCase());
+}
+
 function tituloDe(tx: PluggyTransacao): string {
-  const bruto = (tx.merchant?.name || tx.description || tx.descriptionRaw || "Lançamento do banco").replace(/\s+/g, " ").trim();
+  const descricao = (tx.description || tx.descriptionRaw || "").replace(/\s+/g, " ").trim();
+  const outraPonta = (tx.type === "DEBIT" ? tx.paymentData?.receiver?.name : tx.paymentData?.payer?.name)?.replace(/\s+/g, " ").trim();
+  const comNome = outraPonta && (!descricao || GENERICA.test(normalizeText(descricao)))
+    ? `${descricao ? descricao.split(" ")[0].toUpperCase() === "PIX" ? "Pix" : descricao : "Pix"} · ${nomeProprio(outraPonta)}`
+    : null;
+  const bruto = (tx.merchant?.name || comNome || descricao || "Lançamento do banco").replace(/\s+/g, " ").trim();
   const meta = tx.creditCardMetadata;
   const parcela = meta?.installmentNumber && meta.totalInstallments && meta.totalInstallments > 1
     ? ` (${meta.installmentNumber}/${meta.totalInstallments})`
