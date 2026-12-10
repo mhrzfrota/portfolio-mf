@@ -92,7 +92,7 @@ export default function BuscaPainel({ cliente, owner, aoConcluir }: { cliente: C
           <span className="text-[12px] text-white/45">{usadasHoje}/{limite.porDia} buscas {modo === "rapida" ? "rápidas" : "completas"} hoje · até {limite.quantidade} leads por busca</span>
         </div>
       </form>
-      {aviso && <p role={aviso.tipo === "erro" ? "alert" : "status"} className={`mt-4 flex gap-2 rounded-lg p-3 text-[13px] leading-relaxed ${aviso.tipo === "erro" ? "bg-red-400/10 text-red-200" : "bg-emerald-400/10 text-emerald-100"}`}>{aviso.tipo === "erro" && <AlertTriangle size={15} className="mt-0.5 shrink-0" />}{aviso.texto}</p>}
+      {aviso && <p role={aviso.tipo === "erro" ? "alert" : "status"} className={`mt-4 flex gap-2 rounded-lg p-3 text-[13px] leading-relaxed ${aviso.tipo === "erro" ? "bg-red-50 text-red-700" : "bg-emerald-50 text-emerald-800"}`}>{aviso.tipo === "erro" && <AlertTriangle size={15} className="mt-0.5 shrink-0" />}{aviso.texto}</p>}
       <p className="mt-4 text-[12px] leading-relaxed text-white/45">Cada lead entra com a nota pela régua e uma mensagem em rascunho na Fila. Você revisa, envia pelo seu Instagram ou WhatsApp e marca como enviado.</p>
     </section>
     <section className={`${painel} min-w-0 p-4`} aria-label="Buscas pedidas">
@@ -101,7 +101,7 @@ export default function BuscaPainel({ cliente, owner, aoConcluir }: { cliente: C
         {buscas.length ? buscas.map((b) => <div key={b.id} className="rounded-lg border border-white/[0.07] bg-white/[0.025] p-3">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <strong className="mr-auto min-w-0 truncate text-[13px]">{b.nicho} · {b.regiao}</strong>
-            <span className={`rounded-full px-2 py-0.5 text-[10px] ${b.status === "falhou" ? "bg-red-400/15 text-red-200" : b.status === "concluida" ? "bg-emerald-400/15 text-emerald-100" : "bg-amber-300/15 text-amber-100"}`}>{STATUS[b.status]}</span>
+            <span className={`rounded-full px-2 py-0.5 text-[10px] ${b.status === "falhou" ? "bg-red-50 text-red-700" : b.status === "concluida" ? "bg-emerald-50 text-emerald-800" : "bg-amber-50 text-amber-900"}`}>{STATUS[b.status]}</span>
           </div>
           <p className="mt-1 text-[11px] text-white/40">{MODOS[b.modo].nome} · {b.quantidade} leads · {quando(b.criado_em)}</p>
           <p className="mt-1.5 break-words text-[12px] text-white/65">{resumo(b)}</p>

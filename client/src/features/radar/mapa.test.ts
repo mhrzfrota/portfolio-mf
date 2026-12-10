@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { ALTURA, LARGURA, angulo, azulejos, brilho, naJanela, nichoDo } from "./mapa";
+import { ALTURA, CENTRO, LARGURA, angulo, azulejos, brilho, naJanela, nichoDo } from "./mapa";
 
 describe("radar no mapa", () => {
   it("põe o centro de Fortaleza dentro da janela e Goiânia fora", () => {
     expect(naJanela(-3.7319, -38.5267).dentro).toBe(true);
     expect(naJanela(-16.68, -49.25).dentro).toBe(false);
-    const c = naJanela(-3.775, -38.53);
+    const c = naJanela(CENTRO.lat, CENTRO.lng);
     expect(Math.round(c.x)).toBe(LARGURA / 2);
     expect(Math.round(c.y)).toBe(ALTURA / 2);
   });

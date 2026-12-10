@@ -16,7 +16,7 @@ import Calendario from "./pages/Calendario";
 import Noite, { NoitePrevia } from "./pages/Noite";
 import Login from "./pages/Login";
 import Bio from "./pages/Bio";
-import Radar from "./pages/Radar";
+import Radar, { RadarPrevia } from "./pages/Radar";
 import Materiais from "./pages/Materiais";
 // Finanças fica fora do pacote do site público: só carrega quando a aba abre.
 const Financas = lazy(() => import("./pages/Financas"));
@@ -86,6 +86,8 @@ function Router() {
       {import.meta.env.DEV && <Route path="/dev/conteudo" component={ConteudoPrevia} />}
       {/* Só no pnpm dev: prévia do relatório sem login, abrindo o arquivo salvo no Mac. */}
       {import.meta.env.DEV && <Route path="/dev/noite" component={NoitePrevia} />}
+      {/* Só no pnpm dev: o Radar com leads fictícios, sem login, para testar e gravar conteúdo. */}
+      {import.meta.env.DEV && <Route path="/dev/radar" component={RadarPrevia} />}
       {FinancasPrevia && (
         <Route path="/dev/financas/*?">
           <Suspense fallback={null}>

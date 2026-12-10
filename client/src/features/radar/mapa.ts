@@ -2,16 +2,21 @@ import type { Lead } from "@shared/radar/tipos";
 
 /**
  * Radar no mapa (2026-12-09, pedido do Matheus): um mapa fixo de Fortaleza em
- * azulejos do OpenStreetMap, com a varredura girando a partir do centro. Tudo é
- * desenhado numa janela de 960 x 720 pixels de mundo no zoom 12 (cerca de 36 x 27 km),
+ * azulejos, com a varredura girando a partir do centro. Desde 2026-12-10 o mapa é
+ * claro: o cinza-claro da Esri (base e, por cima, os nomes de bairros e ruas), que
+ * abre sem chave. A CARTO passou a exigir chave. Antes de vender o Radar como
+ * produto, trocar por um provedor com licença comercial e chave própria (MapTiler,
+ * Stadia ou uma conta da Esri). Tudo é
+ * desenhado numa janela de 1200 x 720 pixels de mundo no zoom 12 (cerca de 46 x 27 km,
+ * de Caucaia a Aquiraz; era 960 x 720 até 2026-12-10),
  * que escala com a tela: o SVG usa a mesma janela como viewBox.
  */
 export const ZOOM = 12;
-export const LARGURA = 960;
+export const LARGURA = 1200;
 export const ALTURA = 720;
 export const TILE = 256;
 /** Centro da varredura: pega de Caucaia a Eusébio. */
-export const CENTRO = { lat: -3.775, lng: -38.53 };
+export const CENTRO = { lat: -3.768, lng: -38.522 };
 
 /** Pixel de mundo (Web Mercator) no zoom dado. */
 export function paraMundo(lat: number, lng: number, zoom = ZOOM) {
@@ -38,15 +43,21 @@ export function naJanela(lat: number, lng: number) {
 }
 
 /** Os azulejos que cobrem a janela, com a posição de cada um em pixels da janela. */
+const ESRI = "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas";
+
 export function azulejos() {
-  const lista: { url: string; x: number; y: number }[] = [];
+  const lista: { url: string; rotulos: string; x: number; y: number }[] = [];
   const x0 = Math.floor(origem.x / TILE);
   const y0 = Math.floor(origem.y / TILE);
   const x1 = Math.floor((origem.x + LARGURA) / TILE);
   const y1 = Math.floor((origem.y + ALTURA) / TILE);
   for (let ty = y0; ty <= y1; ty++) {
     for (let tx = x0; tx <= x1; tx++) {
-      lista.push({ url: `https://tile.openstreetmap.org/${ZOOM}/${tx}/${ty}.png`, x: tx * TILE - origem.x, y: ty * TILE - origem.y });
+      lista.push({
+        url: `${ESRI}/World_Light_Gray_Base/MapServer/tile/${ZOOM}/${ty}/${tx}`,
+        rotulos: `${ESRI}/World_Light_Gray_Reference/MapServer/tile/${ZOOM}/${ty}/${tx}`,
+        x: tx * TILE - origem.x, y: ty * TILE - origem.y,
+      });
     }
   }
   return lista;
@@ -74,10 +85,11 @@ export function metrosPorPixel(lat = CENTRO.lat, zoom = ZOOM) {
 }
 
 export type Nicho = "veiculos" | "odonto" | "outros";
+/** Cores pensadas para o mapa claro: o azul da MF, um verde-água fechado e um grafite. */
 export const NICHOS: Record<Nicho, { nome: string; cor: string }> = {
-  veiculos: { nome: "Veículos", cor: "#5B8CFF" },
-  odonto: { nome: "Odontologia", cor: "#38E1B0" },
-  outros: { nome: "Outros nichos", cor: "#C7CEDB" },
+  veiculos: { nome: "Veículos", cor: "#0C2AFE" },
+  odonto: { nome: "Odontologia", cor: "#0E9A78" },
+  outros: { nome: "Outros nichos", cor: "#5B6475" },
 };
 
 const semAcento = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
