@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { criarArmazem } from "./armazem.ts";
+import type { Lead, LocalLead } from "../../shared/radar/tipos.ts";
 import { configTeste } from "./apoio-envio.ts";
 
 type Row = Record<string, any>;
@@ -67,4 +68,22 @@ describe("armazém Supabase", () => {
     expect(aplicacoes).toBe(2);
     expect(banco.tabelas.get("radar_config")![0].dados.envio.pausado).toBe(true);
   });
+});
+
+
+it("salva somente o local e preserva edições concorrentes e leads de outro dono", async () => {
+  const banco = bancoBase();
+  const armazem = criarArmazem(clienteFake(banco), "dono-teste");
+  const dados = { id: "loja", nome: "Loja", contato: {}, criterios: {}, pontuacao: 73 } as Lead;
+  const local: LocalLead = { fonte: "manual", lat: -3.73, lng: -38.52 };
+  const linha = { owner: "dono-teste", xmin: "42", id: dados.id, dados, pontuacao: 73, faixa: "quente" };
+  const outro = { ...linha, owner: "outro" };
+  banco.tabelas.set("radar_leads", [linha, outro]);
+  expect(await armazem.salvarLocalLead(dados, local)).toBe(true);
+  expect(linha).toEqual({ ...outro, owner: "dono-teste", dados: { ...dados, local } });
+  expect(outro.dados).toEqual(dados);
+  const atual = linha.dados;
+  banco.antesUpdate = () => { linha.xmin = "43"; linha.dados = { ...atual, nome: "Loja renomeada" }; };
+  expect(await armazem.salvarLocalLead(atual, { ...local, lat: -4 })).toBe(false);
+  expect(linha.dados).toEqual({ ...atual, nome: "Loja renomeada" });
 });

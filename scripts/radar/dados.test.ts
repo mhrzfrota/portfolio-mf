@@ -189,3 +189,24 @@ test("encurtador e arte do Canva não viram domínio próprio na deduplicação"
   lead.instagram.linkBio = "https://bit.ly/outro";
   assert.equal(buscarTermo("bit.ly", [lead], []).length, 0);
 });
+
+test("local opcional e novos serviços no contrato de lead", () => {
+  const lead = exemplo();
+  lead.servicos = ["trafego-pago", "sistema-agendamento"];
+  assert.ok(validarLead(lead, hoje).ok);
+  for (const [lat, lng] of [[-34, -74], [6, -28], [-3.73, -38.52]]) {
+    lead.local = { lat, lng, fonte: "manual", bairro: "Centro", endereco: "A".repeat(200) };
+    const r = validarLead(lead, hoje);
+    assert.ok(r.ok);
+    assert.deepEqual(r.lead.local, lead.local);
+    assert.deepEqual(r.lead.servicos, lead.servicos);
+  }
+  for (const [campo, valor] of [
+    ["lat", -34.1], ["lat", 6.1], ["lat", NaN], ["lat", undefined], ["lng", -74.1],
+    ["lng", -27.9], ["lng", Infinity], ["lng", "-38"], ["fonte", "outra"],
+    ["bairro", "A".repeat(201)], ["endereco", 42],
+  ] as const) {
+    reprova({ ...lead, local: { ...lead.local, [campo]: valor } }, `local.${campo}`);
+  }
+  for (const local of [null, [], "Fortaleza"]) reprova({ ...lead, local }, "local");
+});

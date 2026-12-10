@@ -17,6 +17,8 @@ export const SERVICOS: Record<Servico, string> = {
   vsl: "VSL",
   catalogo: "Catálogo",
   "loja-online": "Loja online",
+  "trafego-pago": "Tráfego pago",
+  "sistema-agendamento": "Sistema de agendamento",
 };
 
 export type Bloco = "necessidade" | "capacidade" | "acesso";

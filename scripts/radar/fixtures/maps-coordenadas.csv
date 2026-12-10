@@ -1,0 +1,4 @@
+title,address,latitude,longitude
+Clínica Exemplo,"Rua das Flores, 10",-3.7319,-38.5267
+Sem latitude,,,-38.50
+Inválido,,desconhecida,-38.50

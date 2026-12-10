@@ -26,6 +26,7 @@
     "radar:buscas": "node --env-file-if-exists=.env.local scripts/radar/buscas.ts",
     "radar:parceiro": "node --env-file-if-exists=.env.local scripts/radar/parceiro.ts",
     "radar:maps": "node --env-file-if-exists=.env.local scripts/radar/maps.ts",
+    "radar:geo": "node --env-file-if-exists=.env.local scripts/radar/geo.ts",
     "radar:eval": "node --env-file-if-exists=.env.local scripts/radar/eval.ts"
   },
   "dependencies": {

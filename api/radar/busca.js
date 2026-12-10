@@ -201,7 +201,9 @@ var SERVICOS = {
   "pagina-de-vendas": "P\xE1gina de vendas",
   vsl: "VSL",
   catalogo: "Cat\xE1logo",
-  "loja-online": "Loja online"
+  "loja-online": "Loja online",
+  "trafego-pago": "Tr\xE1fego pago",
+  "sistema-agendamento": "Sistema de agendamento"
 };
 var PONTOS_SITE = {
   "sem-site": 25,
@@ -316,7 +318,7 @@ var UFS = new Set(
   )
 );
 var CAMPOS = new Set(
-  "id origem nome segmento cidade uf instagram site google contato decisor problemas oportunidade servicos criterios concorrentes abordagem pontuacao analisadoEm fontes".split(
+  "id origem nome segmento cidade uf instagram site google local contato decisor problemas oportunidade servicos criterios concorrentes abordagem pontuacao analisadoEm fontes".split(
     " "
   )
 );
@@ -367,6 +369,23 @@ function verificacoes(erros) {
     return normalizado;
   };
   return { texto, url, data, inteiro, registro, telefone };
+}
+function validarLocal(local2) {
+  if (!objeto(local2)) return ["local: informe um objeto"];
+  const erros = [];
+  for (const [campo, min, max] of [["lat", -34, 6], ["lng", -74, -28]]) {
+    const valor = local2[campo];
+    if (typeof valor !== "number" || !Number.isFinite(valor) || valor < min || valor > max)
+      erros.push(`local.${campo}: informe um n\xFAmero entre ${min} e ${max}`);
+  }
+  for (const campo of ["endereco", "bairro"]) {
+    const valor = local2[campo];
+    if (valor !== void 0 && (typeof valor !== "string" || valor.length > 200))
+      erros.push(`local.${campo}: informe um texto de at\xE9 200 caracteres`);
+  }
+  if (local2.fonte !== "maps" && local2.fonte !== "nominatim" && local2.fonte !== "manual")
+    erros.push("local.fonte: use maps, nominatim ou manual");
+  return erros;
 }
 function validarLead(entrada, hoje2) {
   const erros = [];
@@ -440,6 +459,7 @@ function validarLead(entrada, hoje2) {
   if (!contato.whatsapp && !contato.telefone && !contato.email)
     erros.push("contato: informe whatsapp, telefone ou email");
   lead.contato = contato;
+  if (lead.local !== void 0) erros.push(...validarLocal(lead.local));
   if (lead.google !== void 0) {
     const google = v.registro(lead.google, "google");
     if (google.nota !== void 0 && (typeof google.nota !== "number" || !Number.isFinite(google.nota) || google.nota < 0 || google.nota > 5))

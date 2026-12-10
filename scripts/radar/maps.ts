@@ -11,6 +11,7 @@ import { lerDescartados, lerLeads, usarDono } from "./armazem.ts";
 // Candidatos do Google Maps para o /prospectar, pelo Google Maps Scraper Kit (roda local, sem chave).
 // Só lê o Radar para tirar duplicado; não grava nada. Quem vira lead continua passando pela análise da skill.
 
+export const KIT_PADRAO = join(homedir(), "Desktop/projects/google-maps-scraper-kit");
 const rodar = promisify(execFile);
 
 // Além de DOMINIOS_NAO_PROPRIOS: agendadores e construtores gratuitos que aparecem como "site" na ficha do Maps.
@@ -27,6 +28,9 @@ export type Candidato = {
   nome: string;
   categoria: string;
   endereco: string;
+  bairro?: string;
+  lat?: number;
+  lng?: number;
   telefone: string;
   nota: number;
   avaliacoes: number;
@@ -96,6 +100,17 @@ export function classificarSite(url: string): { sinal: Candidato["sinal"]; plata
   return { sinal: "site próprio" };
 }
 
+// O CSV completo traz `complete_address` em JSON (borough, street, city); a busca por nome às vezes vem sem `address`.
+function enderecoCompleto(json?: string): { endereco: string; bairro?: string } {
+  try {
+    const a = json?.trim() ? JSON.parse(json) : {};
+    const partes = [a.street, a.borough, a.city].filter((p) => typeof p === "string" && p.trim());
+    return { endereco: partes.join(", "), bairro: typeof a.borough === "string" && a.borough.trim() ? a.borough.trim() : undefined };
+  } catch {
+    return { endereco: "" };
+  }
+}
+
 export function paraCandidato(l: Linha): Candidato {
   const site = desembrulhar(l.website ?? "");
   // O kit tira o @ da página do site; em agendador sai o @ da plataforma (booksybiz, whatsapp). Ficha que aponta pro
@@ -103,10 +118,15 @@ export function paraCandidato(l: Linha): Candidato {
   const doSite = /instagram\.com\//i.test(site) ? normalizarInstagram(site) : "";
   const doKit = l.instagram ? normalizarInstagram(l.instagram) : "";
   const ig = doSite || (HANDLES_DE_PLATAFORMA.has(doKit) ? "" : doKit);
+  const lat = l.latitude?.trim() ? Number(l.latitude) : NaN;
+  const lng = l.longitude?.trim() ? Number(l.longitude) : NaN;
+  const completo = enderecoCompleto(l.complete_address);
   return {
+    ...(Number.isFinite(lat) && Number.isFinite(lng) ? { lat, lng } : {}),
     nome: l.title ?? "",
     categoria: l.category ?? "",
-    endereco: l.address ?? "",
+    endereco: l.address?.trim() || completo.endereco,
+    ...(completo.bairro ? { bairro: completo.bairro } : {}),
     telefone: l.phone ?? "",
     nota: Number(l.review_rating) || 0,
     avaliacoes: Number(l.review_count) || 0,
@@ -116,16 +136,20 @@ export function paraCandidato(l: Linha): Candidato {
   };
 }
 
-async function buscar(kit: string, busca: string, cidade: string, profundidade: string): Promise<string> {
+export async function buscarCsvMaps(kit: string, busca: string, cidade: string, profundidade: string): Promise<string> {
   const py = "python3";
-  const status = await rodar(py, ["scripts/engine.py", "status"], { cwd: kit }).catch((e) => e);
-  if (!/running/i.test(String(status.stdout ?? ""))) await rodar(py, ["scripts/engine.py", "start"], { cwd: kit, timeout: 300_000 });
-  const { stdout } = await rodar(py, ["scripts/scrape.py", busca, "--city", cidade, "--depth", profundidade], {
+  const ativo = await rodar(py, ["scripts/engine.py", "status"], { cwd: kit }).then(() => true, () => false);
+  if (!ativo) await rodar(py, ["scripts/engine.py", "start"], { cwd: kit, timeout: 300_000 });
+  const { stdout } = await rodar(py, ["scripts/scrape.py", busca, "--city", cidade, "--depth", profundidade, "--full"], {
     cwd: kit, timeout: 15 * 60_000, maxBuffer: 20 * 1024 * 1024,
   });
-  const salvo = stdout.match(/saved → (\S+\.csv)/)?.[1];
+  const salvo = stdout.match(/saved → (.+?\.csv)(?=\s|$)/)?.[1];
   if (!salvo) throw new Error(`o kit não salvou CSV:\n${stdout.slice(-800)}`);
   return salvo;
+}
+
+export async function lerCandidatos(arquivo: string): Promise<Candidato[]> {
+  return lerCsv(await readFile(arquivo, "utf8")).map(paraCandidato);
 }
 
 async function main() {
@@ -139,7 +163,7 @@ async function main() {
       "com-site": { type: "boolean", default: false },
       csv: { type: "string" },
       json: { type: "boolean", default: false },
-      kit: { type: "string", default: join(homedir(), "Desktop/projects/google-maps-scraper-kit") },
+      kit: { type: "string", default: KIT_PADRAO },
       dono: { type: "string" },
       help: { type: "boolean", short: "h" },
     },
@@ -148,8 +172,8 @@ async function main() {
   if (values.help || (!values.csv && (!busca || !values.cidade))) { ajuda(); if (!values.help) process.exitCode = 1; return; }
   usarDono(values.dono);
 
-  const arquivo = values.csv ?? (await buscar(values.kit!, busca, values.cidade!, values.profundidade!));
-  const todos = lerCsv(await readFile(arquivo, "utf8")).map(paraCandidato);
+  const arquivo = values.csv ?? (await buscarCsvMaps(values.kit!, busca, values.cidade!, values.profundidade!));
+  const todos = await lerCandidatos(arquivo);
   const minNota = Number(values["min-nota"]), minAval = Number(values["min-avaliacoes"]);
   const [leads, descartados] = await Promise.all([lerLeads(), lerDescartados()]);
 

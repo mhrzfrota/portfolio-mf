@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from "node:util";
 import { createClient } from "@supabase/supabase-js";
 import type {
   Bloqueado,
@@ -5,6 +6,7 @@ import type {
   Descartado,
   Envio,
   Lead,
+  LocalLead,
 } from "../../shared/radar/tipos.ts";
 import type { Registro } from "../../shared/radar/funil.ts";
 import type { EstadoEnvio } from "../../shared/radar/envio.ts";
@@ -234,6 +236,24 @@ export function criarArmazem(cliente: ClienteRadar, owner: string) {
   async function lerLeads(): Promise<Lead[]> {
     return (await lerLinhas("radar_leads")).map(r => r.dados as Lead);
   }
+  async function salvarLocalLead(antes: Lead, local: LocalLead): Promise<boolean> {
+    const tabela = cliente.from("radar_leads");
+    const { data: linha, error: leitura } = await tabela.select("dados,xmin")
+      .eq("owner", owner).eq("id", antes.id).maybeSingle();
+    erroSupabase(leitura, "radar_leads");
+    const atual: Lead | undefined = linha?.dados;
+    if (!atual || !isDeepStrictEqual(atual.local, antes.local) ||
+        atual.nome !== antes.nome || atual.cidade !== antes.cidade || atual.uf !== antes.uf ||
+        atual.contato.telefone !== antes.contato.telefone || atual.contato.whatsapp !== antes.contato.whatsapp)
+      return false;
+
+    // xmin identifica a versão da linha no PostgreSQL, inclusive entre processos.
+    const { data, error } = await tabela.update({ dados: { ...atual, local } })
+      .eq("owner", owner).eq("id", antes.id).eq("xmin", linha.xmin)
+      .select("id").maybeSingle();
+    erroSupabase(error, "radar_leads");
+    return Boolean(data);
+  }
   async function salvarLeads(leads: Lead[]): Promise<void> {
     await upsert(
       "radar_leads",
@@ -365,6 +385,7 @@ export function criarArmazem(cliente: ClienteRadar, owner: string) {
     alterarEstado,
     lerLeads,
     salvarLeads,
+    salvarLocalLead,
     removerLead,
     lerDescartados,
     salvarDescartados,
@@ -446,6 +467,9 @@ export async function alterarEstado(
 }
 export async function lerLeads() {
   return (await padrao()).lerLeads();
+}
+export async function salvarLocalLead(antes: Lead, local: LocalLead) {
+  return (await padrao()).salvarLocalLead(antes, local);
 }
 export async function salvarLeads(leads: Lead[]) {
   return (await padrao()).salvarLeads(leads);

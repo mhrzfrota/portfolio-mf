@@ -7,12 +7,18 @@
 import type { CriterioId } from "./criterios.ts";
 
 export type Servico =
-  | "site"
-  | "landing-page"
-  | "pagina-de-vendas"
-  | "vsl"
-  | "catalogo"
-  | "loja-online";
+  | "site" | "landing-page" | "pagina-de-vendas" | "vsl" | "catalogo" | "loja-online"
+  | "trafego-pago" | "sistema-agendamento";
+
+/** Onde fica o negócio. Opcional: lead sem `local` aparece fora do mapa. */
+export type LocalLead = {
+  lat: number;
+  lng: number;
+  endereco?: string;
+  bairro?: string;
+  /** De onde veio a coordenada. */
+  fonte: "maps" | "nominatim" | "manual";
+};
 
 /** Como está a presença na web: decide os pontos do critério `presenca_web`. */
 export type SituacaoSite = "sem-site" | "ruim" | "mediano" | "bom";
@@ -94,6 +100,7 @@ export type Lead = {
     avaliacoes?: number;
     url?: string;
   };
+  local?: LocalLead;
   contato: {
     whatsapp?: string;
     telefone?: string;

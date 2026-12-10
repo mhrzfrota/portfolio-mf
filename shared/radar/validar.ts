@@ -9,7 +9,7 @@ const UFS = new Set(
   )
 );
 const CAMPOS = new Set(
-  "id origem nome segmento cidade uf instagram site google contato decisor problemas oportunidade servicos criterios concorrentes abordagem pontuacao analisadoEm fontes".split(
+  "id origem nome segmento cidade uf instagram site google local contato decisor problemas oportunidade servicos criterios concorrentes abordagem pontuacao analisadoEm fontes".split(
     " "
   )
 );
@@ -82,6 +82,24 @@ function verificacoes(erros: string[]) {
     return normalizado;
   };
   return { texto, url, data, inteiro, registro, telefone };
+}
+
+export function validarLocal(local: unknown): string[] {
+  if (!objeto(local)) return ["local: informe um objeto"];
+  const erros: string[] = [];
+  for (const [campo, min, max] of [["lat", -34, 6], ["lng", -74, -28]] as const) {
+    const valor = local[campo];
+    if (typeof valor !== "number" || !Number.isFinite(valor) || valor < min || valor > max)
+      erros.push(`local.${campo}: informe um número entre ${min} e ${max}`);
+  }
+  for (const campo of ["endereco", "bairro"]) {
+    const valor = local[campo];
+    if (valor !== undefined && (typeof valor !== "string" || valor.length > 200))
+      erros.push(`local.${campo}: informe um texto de até 200 caracteres`);
+  }
+  if (local.fonte !== "maps" && local.fonte !== "nominatim" && local.fonte !== "manual")
+    erros.push("local.fonte: use maps, nominatim ou manual");
+  return erros;
 }
 
 export function validarLead(
@@ -181,6 +199,7 @@ export function validarLead(
   if (!contato.whatsapp && !contato.telefone && !contato.email)
     erros.push("contato: informe whatsapp, telefone ou email");
   lead.contato = contato;
+  if (lead.local !== undefined) erros.push(...validarLocal(lead.local));
   if (lead.google !== undefined) {
     const google = v.registro(lead.google, "google");
     if (
