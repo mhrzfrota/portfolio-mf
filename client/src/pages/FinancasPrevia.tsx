@@ -32,6 +32,7 @@ function semente(): WalletCard[] {
     if (n === 6) out.push({ id: `i${i}`, title: "Aplicação Caixinha", amount: 800, column: "expense", kind: "investment", occurredAt: data, createdAt: data, source: "openfinance", vault: "personal" });
     if (n === 12) out.push({ id: `f${i}`, title: "Pagamento de fatura", amount: 1900, column: "expense", kind: "card_payment", occurredAt: data, createdAt: data, source: "openfinance", vault: "personal" });
   }
+  out.push({ id: "conta-internet", title: "Internet de casa", amount: 99.9, column: "debt", occurredAt: dia(1), dueDate: dia(-4), createdAt: dia(1), source: "manual", vault: "personal" });
   return out;
 }
 
@@ -42,14 +43,16 @@ const TABELAS: Record<string, unknown> = {
   frtcash_couple_plans: null,
   frtcash_bank_links: [
     { id: "l1", item_id: "00000000-0000-4000-8000-000000000001", bank_name: "Nubank", vault: "personal", status: "UPDATED", consent_expires_at: new Date(Date.now() + 200 * 86_400_000).toISOString(), last_sync_at: new Date().toISOString(), last_error: null, sync_started_at: null },
+    { id: "l3", item_id: "00000000-0000-4000-8000-000000000003", bank_name: "PicPay", vault: "personal", status: "UPDATED", consent_expires_at: new Date(Date.now() + 300 * 86_400_000).toISOString(), last_sync_at: new Date().toISOString(), last_error: null, sync_started_at: null },
     { id: "l2", item_id: "00000000-0000-4000-8000-000000000002", bank_name: "C6 Bank", vault: "personal", status: "UPDATED", consent_expires_at: new Date(Date.now() + 9 * 86_400_000).toISOString(), last_sync_at: new Date().toISOString(), last_error: null, sync_started_at: null },
   ],
   frtcash_bank_accounts: [
     { id: "c1", link_id: "l1", type: "BANK", subtype: "CHECKING_ACCOUNT", name: "Nubank", number: "1234", balance: 2350.4, credit_limit: null, available_credit: null, bill_due_date: null, bill_close_date: null },
-    { id: "c2", link_id: "l1", type: "CREDIT", subtype: "CREDIT_CARD", name: "Nubank Ultravioleta", number: "9876", balance: 1240.9, credit_limit: 8000, available_credit: 6759.1, bill_due_date: "2026-12-07", bill_close_date: "2026-11-30" },
+    { id: "c2", link_id: "l1", type: "CREDIT", subtype: "CREDIT_CARD", name: "Nubank Ultravioleta", number: "9876", balance: 1240.9, credit_limit: 8000, available_credit: 6759.1, bill_due_date: dia(-7), bill_close_date: dia(1) },
+    { id: "c4", link_id: "l3", type: "BANK", subtype: "CHECKING_ACCOUNT", name: "PicPay", number: "4321", balance: 3120.75, credit_limit: null, available_credit: null, bill_due_date: null, bill_close_date: null },
     { id: "c3", link_id: "l2", type: "BANK", subtype: "CHECKING_ACCOUNT", name: "C6 Bank", number: "5555", balance: 410, credit_limit: null, available_credit: null, bill_due_date: null, bill_close_date: null },
   ],
-  frtcash_bank_investments: [{ id: "v1", link_id: "l1", name: "Caixinha Reserva", type: "FIXED_INCOME", balance: 5800 }],
+  frtcash_bank_investments: [{ id: "v1", link_id: "l1", name: "Caixinha Reserva", type: "FIXED_INCOME", balance: 1200 }, { id: "v2", link_id: "l3", name: "Cofrinho", type: "FIXED_INCOME", balance: 4600 }],
 };
 
 function clienteFalso() {

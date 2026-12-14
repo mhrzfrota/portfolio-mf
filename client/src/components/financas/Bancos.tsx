@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Link } from "wouter";
-import { CircleAlert, CreditCard, Landmark, Plus, RefreshCw, Trash2, TrendingUp } from "lucide-react";
+import { CircleAlert, CreditCard, Landmark, Plus, RefreshCw, Trash2 } from "lucide-react";
 import { useWallet } from "@/components/financas/FinancasProvider";
 import {
   deleteBankLink,
@@ -22,7 +22,7 @@ const RENOVAR_EM_DIAS = 15;
 const quando = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
 
 const ghost =
-  "inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--text-muted)] transition-colors hover:bg-[var(--control-bg-hover)] hover:text-[var(--text)] disabled:opacity-50";
+  "inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--text-muted)] transition-colors hover:bg-[var(--control-bg-hover)] hover:text-[var(--text)] disabled:opacity-50";
 
 function semTabela(erro: unknown): boolean {
   const msg = erro instanceof Error ? erro.message : String(erro ?? "");
@@ -40,7 +40,7 @@ interface Dados {
   investimentos: BankInvestment[];
 }
 
-function useBancos() {
+export function useBancos() {
   const { supabase, reloadCards } = useWallet();
   const [dados, setDados] = useState<Dados>({ links: [], contas: [], investimentos: [] });
   const [carregado, setCarregado] = useState(false);
@@ -95,10 +95,10 @@ function useBancos() {
 }
 
 /* ── Visão geral ───────────────────────────────────────────────────── */
-export function BancosConectados() {
+export function BancosConectados({ b, base }: { b: ReturnType<typeof useBancos>; base: string }) {
   const { vault } = useWallet();
-  const b = useBancos();
-  if (!b.carregado || b.indisponivel) return null;
+  if (!b.carregado) return <p className="fc-hint" role="status">Carregando seus bancos…</p>;
+  if (b.indisponivel || (!b.links.length && b.aviso?.tom === "erro")) return <p className="fc-hint" role="alert">Não foi possível carregar seus bancos. <button className="underline" onClick={b.carregar}>Tentar novamente</button></p>;
 
   const linksDoCofre = b.links.filter((l) => l.vault === vault);
   if (linksDoCofre.length === 0) {
@@ -108,20 +108,17 @@ export function BancosConectados() {
         <p className="mt-1 text-sm text-[var(--text-muted)]">
           Conecte seus bancos para os gastos entrarem sozinhos todo dia.
         </p>
-        <Link href="/financas/ajustes#bancos" className={`${ghost} mt-3`}>
+        <Link href={base + "/ajustes#bancos"} className={`${ghost} mt-3`}>
           Conectar bancos
         </Link>
       </section>
     );
   }
 
-  const ids = new Set(linksDoCofre.map((l) => l.id));
-  const contas = b.contas.filter((c) => ids.has(c.link_id));
+  const bancosPorId = new Map(linksDoCofre.map((l) => [l.id, l.bank_name]));
+  const contas = b.contas.filter((c) => bancosPorId.has(c.link_id));
   const correntes = contas.filter((c) => c.type !== "CREDIT");
   const cartoes = contas.filter((c) => c.type === "CREDIT");
-  const investido = b.investimentos.filter((i) => ids.has(i.link_id)).reduce((s, i) => s + i.balance, 0);
-  const emConta = correntes.reduce((s, c) => s + c.balance, 0);
-  const faturas = cartoes.reduce((s, c) => s + c.balance, 0);
   const ultima = linksDoCofre
     .map((l) => l.last_sync_at)
     .filter((d): d is string => Boolean(d))
@@ -137,14 +134,12 @@ export function BancosConectados() {
     <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-bg)] p-5 shadow-sm">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">
-            <Landmark className="h-3.5 w-3.5" aria-hidden /> Seus bancos
-          </p>
+          <h2 className="text-lg font-semibold">Meus bancos</h2>
           <p className="mt-0.5 text-xs text-[var(--text-muted)]">
-            {ultima ? `Atualizado ${quando.format(new Date(ultima))}` : "Ainda não sincronizado"}
+            {base.startsWith("/dev/") ? "Dados de exemplo" : ultima ? `Atualizado ${quando.format(new Date(ultima))}` : "Ainda não sincronizado"}
           </p>
         </div>
-        <button type="button" onClick={() => void b.atualizar()} disabled={b.atualizando} className={ghost}>
+        <button type="button" onClick={() => void (base.startsWith("/dev/") ? b.carregar() : b.atualizar())} disabled={b.atualizando} className={ghost}>
           <RefreshCw className={`h-3.5 w-3.5 ${b.atualizando ? "animate-spin" : ""}`} aria-hidden />
           {b.atualizando ? "Atualizando" : "Atualizar"}
         </button>
@@ -165,7 +160,7 @@ export function BancosConectados() {
       {vencendo.map((l) => (
         <p key={l.id} className="mt-3 rounded-xl bg-[var(--danger-soft)] px-3 py-2 text-xs font-medium text-[var(--danger)]">
           <CircleAlert className="mr-1 inline h-3.5 w-3.5 align-[-2px]" aria-hidden />
-          A autorização do {l.bank_name} vence em {Math.max(0, diasAte(l.consent_expires_at) ?? 0)} dias. Renove no Meu Pluggy.
+          A autorização do {l.bank_name} {(diasAte(l.consent_expires_at) ?? 0) <= 0 ? "precisa ser renovada" : `vence em ${diasAte(l.consent_expires_at)} dias`}. Confira no Meu Pluggy.
         </p>
       ))}
       {!b.aviso &&
@@ -174,12 +169,6 @@ export function BancosConectados() {
             {l.bank_name}: {l.last_error}
           </p>
         ))}
-
-      <div className="mt-4 grid grid-cols-1 gap-2 min-[420px]:grid-cols-3">
-        <Total icone={Landmark} rotulo="Em conta" valor={emConta} />
-        <Total icone={CreditCard} rotulo="Faturas" valor={faturas} />
-        <Total icone={TrendingUp} rotulo="Investido" valor={investido} />
-      </div>
 
       {contas.length > 0 && (
         <ul className="mt-4 divide-y divide-[var(--border-subtle)]">
@@ -190,12 +179,13 @@ export function BancosConectados() {
               </span>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-semibold text-[var(--text)]">
-                  {c.name}
+                  {bancosPorId.get(c.link_id) ?? c.name}
                   {c.number && <span className="ml-1 font-normal text-[var(--text-muted)]">•••{c.number}</span>}
                 </p>
                 <p className="mt-0.5 text-xs text-[var(--text-muted)]">
                   {c.type === "CREDIT"
                     ? [
+                        c.name,
                         c.bill_due_date ? `Vence ${formatDate(c.bill_due_date)}` : "Fatura aberta",
                         c.available_credit != null ? `${formatBRL(c.available_credit)} livre` : null,
                       ]
@@ -218,19 +208,6 @@ export function BancosConectados() {
         </ul>
       )}
     </section>
-  );
-}
-
-function Total({ icone: Icone, rotulo, valor }: { icone: typeof Landmark; rotulo: string; valor: number }) {
-  return (
-    // Linha no celular estreito; três colunas a partir de 420px.
-    <div className="flex min-w-0 items-center justify-between gap-3 rounded-xl bg-[var(--surface-muted)] px-3 py-2.5 min-[420px]:block min-[420px]:p-3">
-      <p className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
-        <Icone className="h-3 w-3 shrink-0" aria-hidden />
-        {rotulo}
-      </p>
-      <p className="truncate text-sm font-bold tabular-nums text-[var(--text)] min-[420px]:mt-1">{formatBRL(valor)}</p>
-    </div>
   );
 }
 
