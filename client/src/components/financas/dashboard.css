@@ -136,14 +136,13 @@
 .fc-panel {
   padding: clamp(1rem, 2vw, 1.6rem);
 }
-.fc-planner {
+.fc-grid > .fc-planner {
   grid-area: plan;
   align-self: start;
 }
-.fc-banks {
-  grid-area: banks;
-  min-width: 0;
-}
+.fc-banks { min-width: 0; }
+/* A área nomeada só vale dentro da grade de duas colunas; solta no painel, criava colunas extras. */
+.fc-grid > .fc-banks { grid-area: banks; }
 .fc-dashboard h2:not(.fc-balance-title h2) {
   letter-spacing: -0.025em;
 }
