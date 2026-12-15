@@ -43,6 +43,21 @@ const DEFAULT_EXPENSE_RULES: [string, ExpenseCategory][] = [
   ["estacionamento", "Transporte"],
   ["pedagio", "Transporte"],
   ["sem parar", "Transporte"],
+  // Estacionamento costuma vir só como "park" ou abreviado ("ESTAC").
+  ["park", "Transporte"],
+  ["parking", "Transporte"],
+  ["estac ", "Transporte"],
+  ["auto pecas", "Transporte"],
+  ["autopecas", "Transporte"],
+  // Juros e tarifas do banco (cheque especial, IOF, cesta de serviços).
+  ["encargos", "Tarifas e juros"],
+  ["encargo", "Tarifas e juros"],
+  ["iof", "Tarifas e juros"],
+  ["juros limite", "Tarifas e juros"],
+  ["limite de cred", "Tarifas e juros"],
+  ["tarifa", "Tarifas e juros"],
+  ["cesta de servicos", "Tarifas e juros"],
+  ["anuidade", "Tarifas e juros"],
   // Gasolina
   ["posto", "Gasolina"],
   ["ipiranga", "Gasolina"],
@@ -80,6 +95,24 @@ const DEFAULT_EXPENSE_RULES: [string, ExpenseCategory][] = [
   ["cafeteria", "Alimentação"],
   ["hortifruti", "Alimentação"],
   ["acougue", "Alimentação"],
+  // Bradesco corta o nome da loja: "SUPER CUMBUCO", "SUPER FRANGOLANDIA".
+  ["super ", "Alimentação"],
+  ["mercadinho", "Alimentação"],
+  ["frango", "Alimentação"],
+  ["churrasc", "Alimentação"],
+  ["espetim", "Alimentação"],
+  ["espetinho", "Alimentação"],
+  ["sushi", "Alimentação"],
+  ["sushy", "Alimentação"],
+  ["sanduich", "Alimentação"],
+  ["picanha", "Alimentação"],
+  ["grill", "Alimentação"],
+  ["tempero", "Alimentação"],
+  ["delicias", "Alimentação"],
+  ["coffe", "Alimentação"],
+  ["cafe", "Alimentação"],
+  ["lanches", "Alimentação"],
+  ["sorvete", "Alimentação"],
   // Saúde
   ["farmacia", "Saúde"],
   ["drogaria", "Saúde"],
@@ -89,6 +122,8 @@ const DEFAULT_EXPENSE_RULES: [string, ExpenseCategory][] = [
   ["laboratorio", "Saúde"],
   ["clinica", "Saúde"],
   ["dentista", "Saúde"],
+  ["pharma", "Saúde"],
+  ["farma", "Saúde"],
   // Plano saúde
   ["unimed", "Plano saúde"],
   ["hapvida", "Plano saúde"],
@@ -156,6 +191,7 @@ const DEFAULT_EXPENSE_RULES: [string, ExpenseCategory][] = [
   ["nintendo", "Lazer"],
   ["show ", "Lazer"],
   ["bar ", "Lazer"],
+  ["beach", "Lazer"],
   ["cervejaria", "Lazer"],
   ["hotel", "Lazer"],
   ["airbnb", "Lazer"],
@@ -197,8 +233,10 @@ export function toExpenseCategory(value: string): ExpenseCategory {
  * inteira: "Camila" não é Amil. As mais longas valem como trecho ("ifood" em "ifd*ifood").
  */
 function contemPalavra(texto: string, chave: string): boolean {
-  if (chave.length > 4) return texto.includes(chave);
-  return new RegExp(`(^|[^a-z0-9])${chave.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^a-z0-9]|$)`).test(texto);
+  // Chave com espaço no fim ("bar ", "estac ") quer dizer palavra inteira: "Bar Ltda", não "Barbearia".
+  const limpa = chave.trim();
+  if (limpa.length > 4 && limpa === chave) return texto.includes(chave);
+  return new RegExp(`(^|[^a-z0-9])${limpa.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^a-z0-9]|$)`).test(texto);
 }
 
 export function suggestCategory(description: string, userRules: CategoryRule[]): ExpenseCategory | null {

@@ -1,14 +1,14 @@
 import { useEffect } from "react";
 import { Link, useLocation } from "wouter";
-import { BarChart3, Eye, EyeOff, LayoutDashboard, ListChecks, LoaderCircle, Settings2 } from "lucide-react";
+import { BarChart3, LayoutDashboard, ListChecks, LoaderCircle, Settings2 } from "lucide-react";
 import InternalShell from "@/components/InternalShell";
 import FinancasProvider, { useWallet } from "@/components/financas/FinancasProvider";
 import Dashboard from "@/components/financas/Dashboard";
 import WalletBoard from "@/components/financas/WalletBoard";
 import Reports from "@/components/financas/Reports";
 import Settings from "@/components/financas/Settings";
+import { ControlesFinanceiros } from "@/components/financas/Tela";
 import { cn } from "@/lib/utils";
-import { VAULTS } from "@shared/financas/wallet";
 
 // Meta a Dois e Importar extrato saíram das abas em 2026-11-29: os lançamentos
 // chegam pelo Open Finance. Os componentes continuam no repositório.
@@ -73,44 +73,7 @@ function Barra({ ativa, base }: { ativa: string; base: string }) {
           );
         })}
       </nav>
-      {ativa && <ControlesFinanceiros />}
     </div>
-  );
-}
-
-function ControlesFinanceiros() {
-  const { vault, setVault, hideValues, toggleHideValues, syncing } = useWallet();
-  return (
-      <div className="fc-tools flex shrink-0 items-center gap-1.5">
-        {syncing && <LoaderCircle aria-label="Sincronizando" className="h-4 w-4 animate-spin text-white/45" />}
-        <div className="flex rounded-xl bg-[var(--i-s3)] p-0.5" role="group" aria-label="Cofre ativo">
-          {VAULTS.map((opcao) => (
-            <button
-              key={opcao.id}
-              type="button"
-              onClick={() => setVault(opcao.id)}
-              title={opcao.hint}
-              aria-pressed={vault === opcao.id}
-              className={cn(
-                "min-h-11 rounded-[10px] px-2.5 text-xs font-semibold transition-colors",
-                vault === opcao.id ? "bg-[var(--i-s1)] text-white shadow-sm" : "text-white/55 hover:text-white"
-              )}
-            >
-              {opcao.label}
-            </button>
-          ))}
-        </div>
-        <button
-          type="button"
-          onClick={toggleHideValues}
-          aria-pressed={hideValues}
-          aria-label={hideValues ? "Mostrar valores" : "Esconder valores"}
-          title={hideValues ? "Mostrar valores" : "Esconder valores"}
-          className="grid h-11 w-11 place-items-center rounded-xl border border-[var(--i-linha)] bg-[var(--i-s1)] text-white/60 transition-colors hover:text-white"
-        >
-          {hideValues ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-        </button>
-      </div>
   );
 }
 

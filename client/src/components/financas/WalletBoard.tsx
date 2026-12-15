@@ -15,6 +15,7 @@ import {
   defaultDateForMonth,
   editableAmount,
   formatBRL,
+  VAULTS,
   formatDate,
   getCurrentMonthKey,
   getInitialMonthKey,
@@ -23,6 +24,7 @@ import {
   summarizeMonth,
 } from "@shared/financas/wallet";
 import { useWallet } from "@/components/financas/FinancasProvider";
+import { Cabecalho, Heroi } from "@/components/financas/Tela";
 
 type QuickEntryKind = "pix" | "card" | "subscription" | "income" | "debt";
 
@@ -96,7 +98,9 @@ export default function WalletBoard() {
     addCards,
     removeCard,
     setGoal,
+    vault,
   } = useWallet();
+  const vaultLabel = VAULTS.find((option) => option.id === vault)?.label ?? "Pessoal";
   const [goalDraft, setGoalDraft] = useState("");
   const [selectedMonth, setSelectedMonth] = useState(() => getInitialMonthKey());
   const [openComposer, setOpenComposer] = useState<ColumnId | null>(null);
@@ -190,88 +194,63 @@ export default function WalletBoard() {
   );
 
   return (
-    <div className="min-h-screen pb-16">
-      <header className="border-b border-[var(--border-subtle)] bg-[var(--header-bg)] backdrop-blur-md">
-        <div className="mx-auto flex max-w-[1200px] flex-col gap-4 px-4 py-4 sm:px-6 lg:px-8">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-              Controle de gastos
-            </p>
-            <h1 className="mt-1 text-2xl font-bold tracking-tight text-[var(--text)] sm:text-3xl">
-              Lançamentos
-            </h1>
-            <p className="sr-only">
-              Registre receitas, gastos e dívidas por mês. O painel calcula quanto você ainda pode gastar
-              para manter sua meta de investimento.
-            </p>
-          </div>
+    <div className="fc-dashboard">
+      <Cabecalho sub={`Cofre ${vaultLabel} · ${getMonthLabel(selectedMonth)}`} titulo="Lançamentos" />
+      <p className="sr-only">
+        Registre receitas, gastos e dívidas por mês. O painel calcula quanto você ainda pode gastar
+        para manter sua meta de investimento.
+      </p>
 
-          {syncError && (
-            <div className="rounded-xl border border-[var(--danger-soft)] bg-[var(--danger-soft)] px-4 py-3 text-sm font-medium text-[var(--danger)]">
-              {syncError}
-            </div>
-          )}
+      {syncError && <p className="fc-notice" role="alert">{syncError}</p>}
 
-          <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-            <label className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-bg)] px-4 py-3">
-              <span className="text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">
-                Mês do controle
-              </span>
-              <div className="mt-2 flex flex-wrap gap-2">
-                <input
-                  type="month"
-                  min={START_MONTH_KEY}
-                  value={selectedMonth}
-                  onChange={(event) => {
-                    setSelectedMonth(clampMonthKey(event.target.value || getInitialMonthKey()));
-                    setOpenComposer(null);
-                  }}
-                  className="h-10 rounded-lg border border-[var(--border-subtle)] bg-[var(--input-bg)] px-3 text-sm font-semibold text-[var(--text)] outline-none focus:border-teal-400 focus:ring-2 focus:ring-teal-400/30"
-                />
-                {selectedMonth !== getCurrentMonthKey() && (
-                  <button
-                    type="button"
-                    onClick={() => setSelectedMonth(getInitialMonthKey())}
-                    className="h-10 rounded-lg border border-[var(--border-subtle)] px-3 text-sm font-semibold text-[var(--text-muted)] transition-colors hover:bg-[var(--control-bg-hover)] hover:text-[var(--text)]"
-                  >
-                    Mês atual
-                  </button>
-                )}
-              </div>
-            </label>
+      <div className="fc-toolbar items-end">
+        <label className="fc-field min-w-0 flex-1 sm:max-w-[13rem]">
+          <span>Mês</span>
+          <input
+            type="month"
+            min={START_MONTH_KEY}
+            value={selectedMonth}
+            onChange={(event) => {
+              setSelectedMonth(clampMonthKey(event.target.value || getInitialMonthKey()));
+              setOpenComposer(null);
+            }}
+          />
+        </label>
+        <label className="fc-field min-w-0 flex-1 sm:max-w-[13rem]">
+          <span>Meta de guardar no mês</span>
+          <input
+            value={goalDraft}
+            onChange={(event) => updateGoal(event.target.value)}
+            inputMode="decimal"
+            placeholder="Ex.: 500,00"
+          />
+        </label>
+        {selectedMonth !== getCurrentMonthKey() && (
+          <button
+            type="button"
+            onClick={() => setSelectedMonth(getInitialMonthKey())}
+            className="h-11 rounded-xl border border-[var(--border-subtle)] px-4 text-sm font-semibold text-[var(--text-muted)] transition-colors hover:bg-[var(--control-bg-hover)] hover:text-[var(--text)]"
+          >
+            Mês atual
+          </button>
+        )}
+      </div>
 
-            <label className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-bg)] px-4 py-3">
-              <span className="text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">
-                Meta de investimento do mês
-              </span>
-              <input
-                value={goalDraft}
-                onChange={(event) => updateGoal(event.target.value)}
-                inputMode="decimal"
-                placeholder="Ex.: 500,00"
-                className="mt-2 h-10 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--input-bg)] px-3 text-sm font-semibold text-[var(--text)] outline-none placeholder:text-[var(--text-muted)] focus:border-teal-400 focus:ring-2 focus:ring-teal-400/30"
-              />
-            </label>
-          </div>
+      <Heroi
+        rotulo="Ainda pode gastar"
+        valor={<span className={monthSummary.remainingExpenseBudget < 0 ? "cv-neg" : undefined}>{formatBRL(monthSummary.remainingExpenseBudget)}</span>}
+        nota="já descontada a meta de guardar"
+        itens={[
+          { rotulo: "Receitas", valor: formatBRL(monthSummary.income), tom: "pos" },
+          { rotulo: "Gastos + dívidas", valor: formatBRL(monthSummary.expense + monthSummary.debt) },
+        ]}
+        rodape={[
+          { rotulo: "Meta de guardar", valor: formatBRL(monthSummary.investmentGoal) },
+          { rotulo: "Limite de gasto", valor: formatBRL(monthSummary.expenseLimit) },
+        ]}
+      />
 
-          <div className="grid gap-3 sm:grid-cols-3">
-            <StatPill label="Folga da meta" value={monthSummary.remainingExpenseBudget} tone="teal" emphasize />
-            <StatPill label="Gastos + dívidas" value={monthSummary.expense + monthSummary.debt} tone="orange" />
-            <StatPill label="Receitas" value={monthSummary.income} tone="slate" />
-          </div>
-
-          <div className="hidden">
-            <StatPill label="Receitas" value={monthSummary.income} tone="teal" />
-            <StatPill label="Gastos" value={monthSummary.expense} tone="orange" />
-            <StatPill label="Dívidas" value={monthSummary.debt} tone="red" />
-            <StatPill label="Meta" value={monthSummary.investmentGoal} tone="indigo" />
-            <StatPill label="Limite de gasto" value={monthSummary.expenseLimit} tone="slate" emphasize />
-            <StatPill label="Ainda pode gastar" value={monthSummary.remainingExpenseBudget} tone="teal" emphasize />
-          </div>
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-[1200px] px-4 py-6 sm:px-6 lg:px-8">
+      <div>
         <div className="grid gap-4 lg:grid-cols-[380px_minmax(0,1fr)]">
           <QuickEntry selectedMonth={selectedMonth} onAddCards={handleAddCards} />
           <div className="space-y-4">
@@ -285,7 +264,7 @@ export default function WalletBoard() {
           </div>
         </div>
 
-        <details className="mt-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-bg)] p-4 shadow-sm">
+        <details className="mt-4 fc-panel">
           <summary className="cursor-pointer text-sm font-semibold text-[var(--text)]">
             Detalhes completos
           </summary>
@@ -308,8 +287,8 @@ export default function WalletBoard() {
           ))}
         </div>
 
-        <section className="mt-8 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-bg)] p-6 shadow-sm">
-          <h2 className="text-lg font-semibold text-[var(--text)]">Análise de {getMonthLabel(selectedMonth)}</h2>
+        <section className="mt-8 fc-panel">
+          <h2 className="fc-h2 text-[var(--text)]">Análise de {getMonthLabel(selectedMonth)}</h2>
           <p className="mt-1 text-sm text-[var(--text-muted)]">
             Origens de receita e categorias de gasto calculadas a partir dos lançamentos do mês selecionado.
           </p>
@@ -340,7 +319,7 @@ export default function WalletBoard() {
         />
           </div>
         </details>
-      </main>
+      </div>
     </div>
   );
 }
@@ -457,11 +436,10 @@ function QuickEntry({
   const amountLabel = kind === "card" ? "Valor da parcela" : "Valor";
 
   return (
-    <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-bg)] p-4 shadow-sm">
+    <section className="fc-panel">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">Lançar</p>
-          <h2 className="text-lg font-bold text-[var(--text)]">Abril em diante</h2>
+          <h2 className="fc-h2 text-[var(--text)]">Novo lançamento</h2>
         </div>
         <span className="rounded-lg bg-[var(--surface-muted)] px-2 py-1 text-xs font-semibold text-[var(--text-muted)]">
           {getMonthLabel(selectedMonth)}
@@ -490,9 +468,8 @@ function QuickEntry({
       </div>
 
       <label className="mt-4 block">
-        <span className="text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">Descrição</span>
+        <span className="text-[0.8rem] font-medium text-[var(--text-muted)]">Descrição</span>
         <input
-          autoFocus
           value={title}
           onChange={(event) => setTitle(event.target.value)}
           placeholder="Ex.: Mercado, Netflix, Nubank"
@@ -502,7 +479,7 @@ function QuickEntry({
 
       <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
         <label>
-          <span className="text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">{amountLabel}</span>
+          <span className="text-[0.8rem] font-medium text-[var(--text-muted)]">{amountLabel}</span>
           <input
             value={amountStr}
             onChange={(event) => setAmountStr(event.target.value)}
@@ -512,7 +489,7 @@ function QuickEntry({
           />
         </label>
         <label>
-          <span className="text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">Data</span>
+          <span className="text-[0.8rem] font-medium text-[var(--text-muted)]">Data</span>
           <input
             type="date"
             min={`${START_MONTH_KEY}-01`}
@@ -525,7 +502,7 @@ function QuickEntry({
 
       {kind === "income" ? (
         <label className="mt-3 block">
-          <span className="text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">Origem</span>
+          <span className="text-[0.8rem] font-medium text-[var(--text-muted)]">Origem</span>
           <select
             value={incomeSource}
             onChange={(event) => setIncomeSource(event.target.value as IncomeSource)}
@@ -541,7 +518,7 @@ function QuickEntry({
       ) : (
         kind !== "debt" && (
           <label className="mt-3 block">
-            <span className="text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">Categoria</span>
+            <span className="text-[0.8rem] font-medium text-[var(--text-muted)]">Categoria</span>
             <select
               value={category}
               onChange={(event) => setCategory(event.target.value as ExpenseCategory)}
@@ -560,7 +537,7 @@ function QuickEntry({
       {kind === "card" && (
         <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
           <label>
-            <span className="text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">Cartão</span>
+            <span className="text-[0.8rem] font-medium text-[var(--text-muted)]">Cartão</span>
             <input
               value={cardName}
               onChange={(event) => setCardName(event.target.value)}
@@ -569,7 +546,7 @@ function QuickEntry({
             />
           </label>
           <label>
-            <span className="text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">Parcelas</span>
+            <span className="text-[0.8rem] font-medium text-[var(--text-muted)]">Parcelas</span>
             <input
               type="number"
               min={1}
@@ -584,7 +561,7 @@ function QuickEntry({
 
       {kind === "subscription" && (
         <label className="mt-3 block">
-          <span className="text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">Repetir por meses</span>
+          <span className="text-[0.8rem] font-medium text-[var(--text-muted)]">Repetir por meses</span>
           <input
             type="number"
             min={1}
@@ -598,7 +575,7 @@ function QuickEntry({
 
       {kind === "debt" && (
         <label className="mt-3 block">
-          <span className="text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">Vencimento</span>
+          <span className="text-[0.8rem] font-medium text-[var(--text-muted)]">Vencimento</span>
           <input
             type="date"
             min={`${START_MONTH_KEY}-01`}
@@ -651,8 +628,8 @@ function GoalAdvisor({
   }
 
   return (
-    <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-bg)] p-5 shadow-sm">
-      <p className="text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">Meta prática</p>
+    <section className="fc-panel">
+      <p className="text-[0.8rem] font-medium text-[var(--text-muted)]">Meta prática</p>
       <h2 className="mt-2 text-2xl font-bold tabular-nums text-[var(--text)]">
         {freeToGoal >= 0 ? formatBRL(safeIncrease) : `-${formatBRL(Math.abs(freeToGoal))}`}
       </h2>
@@ -660,20 +637,20 @@ function GoalAdvisor({
 
       <div className="mt-5 grid gap-3 sm:grid-cols-3">
         <div className="rounded-xl bg-[var(--surface-muted)] p-3">
-          <p className="text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">Próximo passo</p>
+          <p className="text-[0.8rem] font-medium text-[var(--text-muted)]">Próximo passo</p>
           <p className="mt-1 text-sm font-bold tabular-nums text-[var(--text)]">
             {suggestedStep > 0 ? formatBRL(suggestedStep) : "Sem folga"}
           </p>
         </div>
         <div className="rounded-xl bg-[var(--surface-muted)] p-3">
-          <p className="text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">Corte de 10%</p>
+          <p className="text-[0.8rem] font-medium text-[var(--text-muted)]">Corte de 10%</p>
           <p className="mt-1 text-sm font-bold tabular-nums text-[var(--text)]">
             {topCategory ? formatBRL(topCategoryCut) : "Sem gastos"}
           </p>
           {topCategory && <p className="mt-1 truncate text-xs text-[var(--text-muted)]">{topCategory[0]}</p>}
         </div>
         <div className="rounded-xl bg-[var(--surface-muted)] p-3">
-          <p className="text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">Maior saída</p>
+          <p className="text-[0.8rem] font-medium text-[var(--text-muted)]">Maior saída</p>
           <p className="mt-1 truncate text-sm font-bold text-[var(--text)]">{topType?.[0] ?? "Sem dados"}</p>
           {topType && <p className="mt-1 text-xs tabular-nums text-[var(--text-muted)]">{formatBRL(topType[1])}</p>}
         </div>
@@ -688,11 +665,11 @@ function RecentEntries({ cards, onRemove }: { cards: WalletCard[]; onRemove: (id
     .slice(0, 8);
 
   return (
-    <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-bg)] p-5 shadow-sm">
+    <section className="fc-panel">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">Lançamentos</p>
-          <h2 className="text-lg font-bold text-[var(--text)]">Recentes</h2>
+          <p className="text-[0.8rem] font-medium text-[var(--text-muted)]">Lançamentos</p>
+          <h2 className="fc-h2 text-[var(--text)]">Recentes</h2>
         </div>
         <span className="rounded-lg bg-[var(--surface-muted)] px-2 py-1 text-xs font-semibold tabular-nums text-[var(--text-muted)]">
           {cards.length}
@@ -761,13 +738,13 @@ function BudgetPlanner({ selectedMonth, summary }: { selectedMonth: string; summ
   }
 
   return (
-    <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-bg)] p-6 shadow-sm">
+    <section className="fc-panel">
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+          <p className="text-[0.8rem] font-medium text-[var(--text-muted)]">
             Cálculo para investir
           </p>
-          <h2 className="mt-1 text-xl font-bold text-[var(--text)]">{getMonthLabel(selectedMonth)}</h2>
+          <h2 className="fc-h2 text-[var(--text)]">{getMonthLabel(selectedMonth)}</h2>
           <p className="mt-2 text-sm text-[var(--text-muted)]">{message}</p>
 
           <div className="mt-6 space-y-4">
@@ -787,7 +764,7 @@ function BudgetPlanner({ selectedMonth, summary }: { selectedMonth: string; summ
         </div>
 
         <div className="rounded-xl bg-[var(--surface-muted)] p-4">
-          <p className="text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">
+          <p className="text-[0.8rem] font-medium text-[var(--text-muted)]">
             Limite diário restante
           </p>
           <p className="mt-2 text-2xl font-bold tabular-nums text-[var(--text)]">
@@ -928,8 +905,8 @@ function AnnualTable({
   });
 
   return (
-    <section className="mt-8 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-bg)] p-6 shadow-sm">
-      <h2 className="text-lg font-semibold text-[var(--text)]">Visão anual estilo planilha</h2>
+    <section className="mt-8 fc-panel">
+      <h2 className="fc-h2 text-[var(--text)]">Visão anual estilo planilha</h2>
       <p className="mt-1 text-sm text-[var(--text-muted)]">
         Total por mês, balanço depois da meta de investimento e acumulado do ano selecionado.
       </p>

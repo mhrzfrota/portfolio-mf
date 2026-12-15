@@ -3,8 +3,10 @@
   --fc-line: var(--border-subtle);
   color: var(--text);
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
   font-variant-numeric: tabular-nums;
+  padding-bottom: 1.5rem;
 }
 .fc-page-head,
 .fc-section-title,
@@ -579,3 +581,112 @@
 }
 .cv-more:hover { color: var(--text); }
 @media (prefers-reduced-motion: reduce) { .cv-skel { animation: none; } }
+
+/* ============================================================
+   Todas as telas no estilo da Visão geral (2026-12-15)
+   ============================================================ */
+.fc-section-title { align-items: flex-start; flex-wrap: wrap; margin-bottom: 0.35rem; }
+.fc-section-title > div:first-child { flex: 1 1 14rem; }
+.fc-panel-sub { margin-top: 0.15rem; font-size: 0.8rem; color: var(--text-muted); }
+.fc-panel-aside { font-size: 0.82rem; font-weight: 600; color: var(--text-muted); }
+.fc-panel-ico {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.3rem;
+  height: 2.3rem;
+  border-radius: 0.8rem;
+  color: #fff;
+  background: #0c2afe;
+  box-shadow: 0 6px 16px -8px rgb(12 42 254 / 0.9);
+}
+.cv-note { margin-top: 0.15rem; font-size: 0.8rem; color: rgb(255 255 255 / 0.75); }
+.cv-hero .cv-split b.cv-neg,
+.cv-hero .cv-owe b.cv-neg { color: #ffb4c0; }
+
+/* Faixa de controles logo abaixo do cabeçalho (período, mês, meta). */
+.fc-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.fc-seg {
+  display: flex;
+  padding: 0.2rem;
+  border-radius: 0.9rem;
+  background: var(--i-s3, var(--surface-muted));
+}
+.fc-seg button {
+  flex: 1 1 0;
+  min-height: 2.5rem;
+  padding: 0 0.85rem;
+  border-radius: 0.7rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+  color: rgb(255 255 255 / 0.55);
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+.fc-seg button:hover { color: #fff; }
+.fc-seg button[aria-pressed="true"] { background: var(--i-s1, var(--card-bg)); color: #fff; box-shadow: 0 1px 2px rgb(0 0 0 / 0.3); }
+.fc-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+.fc-step > button {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 0.8rem;
+  color: var(--text-muted);
+  border: 1px solid var(--fc-line);
+}
+.fc-step > button:hover { color: var(--text); background: var(--control-bg-hover); }
+.fc-step > span { min-width: 9.5rem; text-align: center; font-size: 0.92rem; font-weight: 650; }
+.fc-field {
+  display: grid;
+  gap: 0.35rem;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+.fc-field input,
+.fc-field select {
+  height: 2.75rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--fc-line);
+  background: var(--input-bg);
+  padding-inline: 0.8rem;
+  font-size: 1rem; /* 16px: o iPhone não dá zoom ao focar */
+  font-weight: 600;
+  color: var(--text);
+  outline: none;
+}
+.fc-field input:focus,
+.fc-field select:focus { border-color: #0c2afe; box-shadow: 0 0 0 3px rgb(12 42 254 / 0.3); }
+
+/* iPhone (até 430 px, o iPhone 17 tem 402): menos respiro nas bordas, toque de 44 px. */
+@media (max-width: 440px) {
+  .fc-panel { padding: 1rem; border-radius: 1.1rem; }
+  .fc-heading h2,
+  .fc-section-title h2 { font-size: 1.1rem; }
+  .fc-toolbar > .fc-seg { width: 100%; }
+  .fc-seg button { padding-inline: 0.4rem; font-size: 0.8rem; }
+  .fc-step { width: 100%; justify-content: space-between; }
+  .fc-step > span { flex: 1; min-width: 0; }
+  .cv-split { gap: 0.5rem 1.1rem; }
+}
+.fc-h2 { font-size: 1.22rem; font-weight: 650; letter-spacing: -0.025em; line-height: 1.25; }
+@media (max-width: 440px) {
+  .fc-h2 { font-size: 1.1rem; }
+  /* Campo com menos de 16 px faz o iPhone dar zoom ao tocar. */
+  .fc-dashboard input,
+  .fc-dashboard select,
+  .fc-dashboard textarea { font-size: 16px; }
+}
+.fc-page-head > div:first-child { flex: 1 1 10rem; min-width: 0; }
+.fc-page-head > div:first-child p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fc-field input,
+.fc-field select { width: 100%; min-width: 0; }

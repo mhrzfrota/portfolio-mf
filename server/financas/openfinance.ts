@@ -110,7 +110,8 @@ async function registrarFalha(db: FrtcSupabaseClient, link: Link, inicio: string
   return { bank_name: link.bank_name, status, novos: 0, atualizados: 0, removidos: 0, erro };
 }
 
-async function lerLink(db: FrtcSupabaseClient, pluggy: ClientePluggy, link: Link, inicio: string, ate: string): Promise<Leitura> {
+async function lerLink(db: FrtcSupabaseClient, pluggy: ClientePluggy, link: Link, inicio: string, janela: Janela): Promise<Leitura> {
+  const ate = janela.ate;
   let status = link.status ?? "DESCONHECIDO";
   try {
     const item = await pluggy.item(link.item_id);
@@ -123,7 +124,6 @@ async function lerLink(db: FrtcSupabaseClient, pluggy: ClientePluggy, link: Link
     if (item.consentExpiresAt && Date.parse(item.consentExpiresAt) <= Date.now()) {
       throw new Falha("A autorização deste banco venceu. Renove no Meu Pluggy.");
     }
-    const janela = janelaDe(link, ate);
     const [contas, investimentos] = await Promise.all([pluggy.contas(link.item_id), pluggy.investimentos(link.item_id)]);
     if (!contas.length) throw new Falha("A Pluggy não devolveu nenhuma conta deste banco. Confira a conexão no Meu Pluggy.");
     const leituras = await Promise.all(contas.map(async conta => {
@@ -235,7 +235,11 @@ async function sincronizar(db: FrtcSupabaseClient, pluggy: ClientePluggy, dono: 
   if (!inicio) throw new Falha("Já existe uma sincronização em andamento.", 409);
   try {
     const base = await carregarBase(db, dono, inicio);
-    const leituras = await Promise.all(base.links.map(link => lerLink(db, pluggy, link, inicio, ate)));
+    // Todos os bancos da rodada leem a mesma janela: um banco novo começa no dia 1 do mês
+    // passado, e o PIX que saiu de outro banco nesse começo precisa estar na rodada para
+    // achar o par (senão a entrada vira renda falsa).
+    const de = base.links.map(link => janelaDe(link, ate).de).sort()[0] ?? ate;
+    const leituras = await Promise.all(base.links.map(link => lerLink(db, pluggy, link, inicio, { de, ate })));
     return await aplicar(db, inicio, leituras, base.existentes, base.regras, base.contasDoBanco);
   } finally {
     const { error } = await db.from("frtcash_bank_links").update({ sync_started_at: null })

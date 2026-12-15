@@ -35,6 +35,7 @@ export const EXPENSE_CATEGORIES = [
   "Saúde",
   "Lazer",
   "Assinaturas",
+  "Tarifas e juros",
   "Outros",
 ] as const;
 

@@ -1,3 +1,4 @@
+import { Painel } from "@/components/financas/Tela";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Link } from "wouter";
 import { CircleAlert, CreditCard, Landmark, Plus, RefreshCw, Trash2 } from "lucide-react";
@@ -104,7 +105,7 @@ export function BancosConectados({ b, base }: { b: ReturnType<typeof useBancos>;
   if (linksDoCofre.length === 0) {
     return (
       <section className="rounded-2xl border border-dashed border-[var(--border-subtle)] p-5">
-        <p className="text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">Open Finance</p>
+        <p className="text-[0.8rem] font-medium text-[var(--text-muted)]">Open Finance</p>
         <p className="mt-1 text-sm text-[var(--text-muted)]">
           Conecte seus bancos para os gastos entrarem sozinhos todo dia.
         </p>
@@ -131,7 +132,7 @@ export function BancosConectados({ b, base }: { b: ReturnType<typeof useBancos>;
   const comErro = linksDoCofre.filter((l) => l.last_error);
 
   return (
-    <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-bg)] p-5 shadow-sm">
+    <section className="fc-panel">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h2 className="text-lg font-semibold">Meus bancos</h2>
@@ -256,16 +257,7 @@ export function ConectarBancos() {
   }
 
   return (
-    <section id="bancos" className="scroll-mt-20 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-bg)] p-5 shadow-sm">
-      <div className="flex items-center gap-3">
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl cor-forte bg-[#0C2AFE] text-white shadow-[0_6px_16px_-8px_rgba(12,42,254,0.9)]">
-          <Landmark className="h-5 w-5" aria-hidden />
-        </span>
-        <div className="min-w-0">
-          <p className="text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">Open Finance</p>
-          <h2 className="text-lg font-bold leading-tight text-[var(--text)]">Bancos conectados</h2>
-        </div>
-      </div>
+    <Painel id="bancos" titulo="Bancos conectados" sub="Open Finance" icone={Landmark}>
       <p className="mt-2 text-sm leading-relaxed text-[var(--text-muted)]">
         Conecte os bancos no Meu Pluggy e, no painel da Pluggy, em Aplicações &gt; Demo &gt; Conectar Conta, escolha
         MeuPluggy. Cole aqui o Item ID de cada banco. Os lançamentos entram todo dia às 8h30, e transferência entre suas
@@ -354,7 +346,7 @@ export function ConectarBancos() {
           )}
         </>
       )}
-    </section>
+    </Painel>
   );
 }
 

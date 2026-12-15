@@ -29,6 +29,21 @@ var DEFAULT_EXPENSE_RULES = [
   ["estacionamento", "Transporte"],
   ["pedagio", "Transporte"],
   ["sem parar", "Transporte"],
+  // Estacionamento costuma vir só como "park" ou abreviado ("ESTAC").
+  ["park", "Transporte"],
+  ["parking", "Transporte"],
+  ["estac ", "Transporte"],
+  ["auto pecas", "Transporte"],
+  ["autopecas", "Transporte"],
+  // Juros e tarifas do banco (cheque especial, IOF, cesta de serviços).
+  ["encargos", "Tarifas e juros"],
+  ["encargo", "Tarifas e juros"],
+  ["iof", "Tarifas e juros"],
+  ["juros limite", "Tarifas e juros"],
+  ["limite de cred", "Tarifas e juros"],
+  ["tarifa", "Tarifas e juros"],
+  ["cesta de servicos", "Tarifas e juros"],
+  ["anuidade", "Tarifas e juros"],
   // Gasolina
   ["posto", "Gasolina"],
   ["ipiranga", "Gasolina"],
@@ -66,6 +81,24 @@ var DEFAULT_EXPENSE_RULES = [
   ["cafeteria", "Alimenta\xE7\xE3o"],
   ["hortifruti", "Alimenta\xE7\xE3o"],
   ["acougue", "Alimenta\xE7\xE3o"],
+  // Bradesco corta o nome da loja: "SUPER CUMBUCO", "SUPER FRANGOLANDIA".
+  ["super ", "Alimenta\xE7\xE3o"],
+  ["mercadinho", "Alimenta\xE7\xE3o"],
+  ["frango", "Alimenta\xE7\xE3o"],
+  ["churrasc", "Alimenta\xE7\xE3o"],
+  ["espetim", "Alimenta\xE7\xE3o"],
+  ["espetinho", "Alimenta\xE7\xE3o"],
+  ["sushi", "Alimenta\xE7\xE3o"],
+  ["sushy", "Alimenta\xE7\xE3o"],
+  ["sanduich", "Alimenta\xE7\xE3o"],
+  ["picanha", "Alimenta\xE7\xE3o"],
+  ["grill", "Alimenta\xE7\xE3o"],
+  ["tempero", "Alimenta\xE7\xE3o"],
+  ["delicias", "Alimenta\xE7\xE3o"],
+  ["coffe", "Alimenta\xE7\xE3o"],
+  ["cafe", "Alimenta\xE7\xE3o"],
+  ["lanches", "Alimenta\xE7\xE3o"],
+  ["sorvete", "Alimenta\xE7\xE3o"],
   // Saúde
   ["farmacia", "Sa\xFAde"],
   ["drogaria", "Sa\xFAde"],
@@ -75,6 +108,8 @@ var DEFAULT_EXPENSE_RULES = [
   ["laboratorio", "Sa\xFAde"],
   ["clinica", "Sa\xFAde"],
   ["dentista", "Sa\xFAde"],
+  ["pharma", "Sa\xFAde"],
+  ["farma", "Sa\xFAde"],
   // Plano saúde
   ["unimed", "Plano sa\xFAde"],
   ["hapvida", "Plano sa\xFAde"],
@@ -142,6 +177,7 @@ var DEFAULT_EXPENSE_RULES = [
   ["nintendo", "Lazer"],
   ["show ", "Lazer"],
   ["bar ", "Lazer"],
+  ["beach", "Lazer"],
   ["cervejaria", "Lazer"],
   ["hotel", "Lazer"],
   ["airbnb", "Lazer"],
@@ -149,8 +185,9 @@ var DEFAULT_EXPENSE_RULES = [
   ["booking", "Lazer"]
 ];
 function contemPalavra(texto, chave) {
-  if (chave.length > 4) return texto.includes(chave);
-  return new RegExp(`(^|[^a-z0-9])${chave.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^a-z0-9]|$)`).test(texto);
+  const limpa = chave.trim();
+  if (limpa.length > 4 && limpa === chave) return texto.includes(chave);
+  return new RegExp(`(^|[^a-z0-9])${limpa.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^a-z0-9]|$)`).test(texto);
 }
 function suggestCategory(description, userRules) {
   const normalized = normalizeText(description);

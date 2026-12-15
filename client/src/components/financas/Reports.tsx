@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { Cabecalho, Heroi, Painel } from "@/components/financas/Tela";
 import { useWallet } from "@/components/financas/FinancasProvider";
 import { loadBudgets, type CategoryBudget } from "@/features/financas/dados";
 import {
@@ -272,119 +274,72 @@ export default function Reports() {
     : [];
 
   return (
-    <div className="min-h-screen pb-16">
-      <header className="border-b border-[var(--border-subtle)] bg-[var(--header-bg)] backdrop-blur-md">
-        <div className="mx-auto flex max-w-[1200px] flex-col gap-4 px-4 py-4 sm:px-6 lg:px-8">
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-                Relatórios · Cofre {vaultLabel}
-              </p>
-              <h1 className="mt-1 text-2xl font-bold tracking-tight text-[var(--text)] sm:text-3xl">
-                Para onde foi o dinheiro
-              </h1>
-            </div>
+    <div className="fc-dashboard">
+      <Cabecalho sub={`Cofre ${vaultLabel} · ${rangeLabel(mode, range)}`} titulo="Para onde foi o dinheiro" />
+
+      {syncError && <p className="fc-notice" role="alert">{syncError}</p>}
+
+      <div className="fc-toolbar">
+        <div className="fc-seg" role="group" aria-label="Período">
+          {MODES.map((option) => (
+            <button key={option.id} type="button" onClick={() => setMode(option.id)} aria-pressed={mode === option.id}>
+              {option.label}
+            </button>
+          ))}
+        </div>
+
+        {mode === "custom" ? (
+          <div className="flex w-full flex-wrap items-end gap-2 sm:w-auto">
+            <label className="fc-field min-w-0 flex-1">
+              <span>De</span>
+              <input
+                type="date"
+                value={custom.start}
+                onChange={(event) => event.target.value && setCustom((c) => ({ ...c, start: event.target.value }))}
+              />
+            </label>
+            <label className="fc-field min-w-0 flex-1">
+              <span>Até</span>
+              <input
+                type="date"
+                value={custom.end}
+                onChange={(event) => event.target.value && setCustom((c) => ({ ...c, end: event.target.value }))}
+              />
+            </label>
           </div>
-
-          {syncError && (
-            <div className="rounded-xl border border-[var(--danger-soft)] bg-[var(--danger-soft)] px-4 py-3 text-sm font-medium text-[var(--danger)]">
-              {syncError}
-            </div>
-          )}
-
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="flex w-full rounded-xl bg-[var(--surface-muted)] p-1 sm:w-auto" role="group" aria-label="Período">
-              {MODES.map((option) => (
-                <button
-                  key={option.id}
-                  type="button"
-                  onClick={() => setMode(option.id)}
-                  aria-pressed={mode === option.id}
-                  className={`flex-1 rounded-lg px-2 py-1.5 text-sm font-semibold transition-colors sm:flex-none sm:px-3 ${
-                    mode === option.id
-                      ? "bg-[var(--card-bg)] text-[var(--text)] shadow-sm ring-1 ring-[var(--ring-subtle)]"
-                      : "text-[var(--text-muted)] hover:text-[var(--text)]"
-                  }`}
-                >
-                  {option.label}
-                </button>
-              ))}
-            </div>
-
-            {mode === "custom" ? (
-              <div className="flex flex-wrap items-center gap-2 text-sm text-[var(--text-muted)]">
-                <label className="flex items-center gap-2">
-                  <span>De</span>
-                  <input
-                    type="date"
-                    value={custom.start}
-                    onChange={(event) => event.target.value && setCustom((c) => ({ ...c, start: event.target.value }))}
-                    className="h-9 rounded-lg border border-[var(--border-subtle)] bg-[var(--input-bg)] px-2 font-semibold text-[var(--text)]"
-                  />
-                </label>
-                <label className="flex items-center gap-2">
-                  <span>até</span>
-                  <input
-                    type="date"
-                    value={custom.end}
-                    onChange={(event) => event.target.value && setCustom((c) => ({ ...c, end: event.target.value }))}
-                    className="h-9 rounded-lg border border-[var(--border-subtle)] bg-[var(--input-bg)] px-2 font-semibold text-[var(--text)]"
-                  />
-                </label>
-              </div>
-            ) : (
-              <div className="flex items-center gap-1">
-                <button
-                  type="button"
-                  onClick={() => setAnchor((a) => shiftAnchor(mode, a, -1))}
-                  aria-label="Período anterior"
-                  className="grid h-9 w-9 place-items-center rounded-lg border border-[var(--border-subtle)] text-[var(--text-muted)] hover:bg-[var(--control-bg-hover)] hover:text-[var(--text)]"
-                >
-                  ‹
-                </button>
-                <span className="min-w-[150px] text-center text-sm font-bold text-[var(--text)] sm:min-w-[180px]" aria-live="polite">
-                  {rangeLabel(mode, range)}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setAnchor((a) => shiftAnchor(mode, a, 1))}
-                  aria-label="Próximo período"
-                  className="grid h-9 w-9 place-items-center rounded-lg border border-[var(--border-subtle)] text-[var(--text-muted)] hover:bg-[var(--control-bg-hover)] hover:text-[var(--text)]"
-                >
-                  ›
-                </button>
-                {anchor !== today && (
-                  <button
-                    type="button"
-                    onClick={() => setAnchor(today)}
-                    className="ml-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-[var(--text-muted)] hover:bg-[var(--control-bg-hover)] hover:text-[var(--text)]"
-                  >
-                    Hoje
-                  </button>
-                )}
-              </div>
+        ) : (
+          <div className="fc-step">
+            <button type="button" onClick={() => setAnchor((a) => shiftAnchor(mode, a, -1))} aria-label="Período anterior">
+              <ChevronLeft className="h-4 w-4" />
+            </button>
+            <span aria-live="polite">{rangeLabel(mode, range)}</span>
+            <button type="button" onClick={() => setAnchor((a) => shiftAnchor(mode, a, 1))} aria-label="Próximo período">
+              <ChevronRight className="h-4 w-4" />
+            </button>
+            {anchor !== today && (
+              <button type="button" onClick={() => setAnchor(today)} className="!w-auto px-3 text-xs font-semibold">
+                Hoje
+              </button>
             )}
           </div>
+        )}
+      </div>
 
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <Stat label="Entradas" value={formatBRL(data.income)} tone="teal" />
-            <Stat
-              label="Saídas"
-              value={formatBRL(data.outflow)}
-              tone="orange"
-              hint={
-                outflowChange === null
-                  ? undefined
-                  : `${outflowChange > 0 ? "+" : ""}${outflowChange}% contra o período anterior`
-              }
-            />
-            <Stat label="Saldo" value={formatBRL(data.balance)} tone={data.balance < 0 ? "red" : "slate"} />
-            <Stat label="Gasto médio por dia" value={formatBRL(data.perDay)} tone="indigo" />
-          </div>
-        </div>
-      </header>
+      <Heroi
+        rotulo="Saíram"
+        valor={formatBRL(data.outflow)}
+        nota={outflowChange === null ? undefined : `${outflowChange > 0 ? "+" : ""}${outflowChange}% contra o período anterior`}
+        itens={[
+          { rotulo: "Entraram", valor: formatBRL(data.income), tom: "pos" },
+          { rotulo: "Sobrou", valor: formatBRL(data.balance), tom: data.balance < 0 ? "neg" : undefined },
+        ]}
+        rodape={[
+          { rotulo: "Gasto médio por dia", valor: formatBRL(data.perDay) },
+          { rotulo: "Lançamentos", valor: String(data.statement.length) },
+        ]}
+      />
 
-      <main className="mx-auto grid max-w-[1200px] gap-4 px-4 py-6 sm:px-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:px-8">
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
         <div className="min-w-0 space-y-4">
           <Panel eyebrow="Entradas x saídas" title={data.buckets.length > 1 ? "Ao longo do período" : "No dia"}>
             <div className="mt-4 flex items-center gap-4 text-xs font-semibold text-[var(--text-muted)]">
@@ -603,33 +558,16 @@ export default function Reports() {
             </Panel>
           )}
         </aside>
-      </main>
+      </div>
     </div>
   );
 }
 
-function Panel({
-  eyebrow,
-  title,
-  aside,
-  children,
-}: {
-  eyebrow: string;
-  title: string;
-  aside?: string;
-  children: React.ReactNode;
-}) {
+function Panel({ eyebrow, title, aside, children }: { eyebrow: string; title: string; aside?: string; children: React.ReactNode }) {
   return (
-    <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-bg)] p-5 shadow-sm">
-      <div className="flex flex-wrap items-end justify-between gap-2">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">{eyebrow}</p>
-          <h2 className="text-lg font-bold text-[var(--text)]">{title}</h2>
-        </div>
-        {aside && <span className="text-sm font-semibold text-[var(--text-muted)]">{aside}</span>}
-      </div>
+    <Painel titulo={eyebrow} sub={title} aside={aside}>
       {children}
-    </section>
+    </Painel>
   );
 }
 
@@ -638,23 +576,5 @@ function Empty({ children }: { children: React.ReactNode }) {
     <p className="mt-4 rounded-xl border border-dashed border-[var(--border-subtle)] px-3 py-4 text-sm text-[var(--text-muted)]">
       {children}
     </p>
-  );
-}
-
-const TONES = {
-  teal: "from-[var(--stat-teal-from)] to-[var(--stat-teal-to)] text-[var(--stat-teal-text)] ring-[var(--stat-teal-ring)]",
-  orange: "from-[var(--stat-orange-from)] to-[var(--stat-orange-to)] text-[var(--stat-orange-text)] ring-[var(--stat-orange-ring)]",
-  red: "from-[var(--stat-red-from)] to-[var(--stat-red-to)] text-[var(--stat-red-text)] ring-[var(--stat-red-ring)]",
-  slate: "from-[var(--stat-slate-from)] to-[var(--stat-slate-to)] text-[var(--stat-slate-text)] ring-[var(--stat-slate-ring)]",
-  indigo: "from-[var(--stat-indigo-from)] to-[var(--stat-indigo-to)] text-[var(--stat-indigo-text)] ring-[var(--stat-indigo-ring)]",
-} as const;
-
-function Stat({ label, value, tone, hint }: { label: string; value: string; tone: keyof typeof TONES; hint?: string }) {
-  return (
-    <div className={`rounded-2xl bg-gradient-to-br p-4 ring-1 ${TONES[tone]}`}>
-      <p className="text-xs font-semibold uppercase tracking-wide opacity-80">{label}</p>
-      <p className="mt-1 text-xl font-bold tabular-nums sm:text-2xl">{value}</p>
-      {hint && <p className="mt-1 text-xs font-semibold opacity-80">{hint}</p>}
-    </div>
   );
 }

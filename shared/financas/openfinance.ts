@@ -275,8 +275,24 @@ function nomeProprio(nome: string): string {
     .replace(/\s(D[aeo]s?|E)\s/g, (m) => m.toLowerCase());
 }
 
+/**
+ * Bancos que mandam o extrato cru (Bradesco): "COMPRA CARTAO VISA - EASY PARK - DOCTO: 500113"
+ * vira "Easy Park", "PIX RECEBIDO - REM: FULANO 01/11 - DOCTO: 1" vira "Pix · Fulano" e as
+ * cobranças do limite ganham um nome legível. Descrição que não segue esses formatos volta igual.
+ */
+export function limparDescricaoBanco(descricao: string): string {
+  let d = descricao.replace(/\s+/g, " ").trim().replace(/\s*-?\s*DOCTO:?\s*\S+$/i, "").trim();
+  const compra = d.match(/^COMPRA (?:CARTAO|CART|CRT)(?: (?:VISA|ELO|MASTER\w*|DEB\w*|CRED\w*))*\s*-\s*(.+)$/i);
+  if (compra) return nomeProprio(compra[1].trim());
+  const pix = d.match(/^PIX (RECEBIDO|ENVIADO|TRANSF\w*)\s*-\s*(?:REM|DEST|PARA|DE)?:?\s*(.+?)(?:\s+\d{2}\/\d{2})?$/i);
+  if (pix) return `Pix · ${nomeProprio(pix[2].trim())}`;
+  if (/^ENCARGOS? LIMITE/i.test(d)) return "Juros do limite da conta";
+  if (/^IOF S\/ UTILIZACAO LIMITE/i.test(d)) return "IOF do limite da conta";
+  return d;
+}
+
 function tituloDe(tx: PluggyTransacao): string {
-  let descricao = (tx.description || tx.descriptionRaw || "").replace(/\s+/g, " ").trim();
+  let descricao = limparDescricaoBanco(tx.description || tx.descriptionRaw || "");
   // Sem nome da outra ponta, a descrição bruta do banco às vezes traz o que a curta não traz.
   const bruta = (tx.descriptionRaw ?? "").replace(/\s+/g, " ").trim();
   if (GENERICA.test(normalizeText(descricao)) && bruta && !GENERICA.test(normalizeText(bruta)) && normalizeText(bruta) !== normalizeText(descricao)) {

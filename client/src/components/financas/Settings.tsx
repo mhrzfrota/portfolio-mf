@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type ComponentType, type FormEvent } from "react";
 import { Gauge, Landmark, Repeat, Smartphone } from "lucide-react";
+import { Cabecalho, Painel } from "@/components/financas/Tela";
 import { useWallet } from "@/components/financas/FinancasProvider";
 import { ConectarBancos } from "@/components/financas/Bancos";
 import {
@@ -48,36 +49,25 @@ export default function Settings() {
   const vaultLabel = VAULTS.find((option) => option.id === vault)?.label ?? "Pessoal";
 
   return (
-    <div className="min-h-screen pb-16">
-      <header className="border-b border-[var(--border-subtle)] bg-[var(--header-bg)] backdrop-blur-md">
-        <div className="mx-auto max-w-[900px] px-4 py-4 sm:px-6 lg:px-8">
-          <p className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">Ajustes · Cofre {vaultLabel}</p>
-          <h1 className="mt-1 text-2xl font-bold tracking-tight text-[var(--text)] sm:text-3xl">Automático e sob controle</h1>
-          <nav className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4" aria-label="Seções">
-            {ATALHOS.map(({ href, nome, dica, icone: Icone }) => (
-              <a
-                key={href}
-                href={href}
-                className="group flex items-center gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-bg)] p-3 transition-colors hover:border-[#0C2AFE]/50 hover:bg-[var(--control-bg-hover)]"
-              >
-                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl cor-forte bg-[#0C2AFE] text-white shadow-[0_6px_16px_-8px_rgba(12,42,254,0.9)] transition-transform group-hover:scale-105">
-                  <Icone className="h-[18px] w-[18px]" aria-hidden />
-                </span>
-                <span className="min-w-0">
-                  <span className="block truncate text-sm font-semibold text-[var(--text)]">{nome}</span>
-                  <span className="block truncate text-xs text-[var(--text-muted)]">{dica}</span>
-                </span>
-              </a>
-            ))}
-          </nav>
-        </div>
-      </header>
-      <main className="mx-auto max-w-[900px] space-y-4 px-4 py-6 sm:px-6 lg:px-8">
+    <div className="fc-dashboard">
+      <Cabecalho sub={`Cofre ${vaultLabel}`} titulo="Ajustes" />
+      <nav className="grid grid-cols-2 gap-2 sm:grid-cols-4" aria-label="Seções">
+        {ATALHOS.map(({ href, nome, dica, icone: Icone }) => (
+          <a key={href} href={href} className="fc-panel group flex items-center gap-3 !p-3 transition-colors hover:border-[#0C2AFE]/50">
+            <span className="fc-panel-ico transition-transform group-hover:scale-105">
+              <Icone className="h-[18px] w-[18px]" aria-hidden />
+            </span>
+            <span className="min-w-0">
+              <span className="block truncate text-sm font-semibold text-[var(--text)]">{nome}</span>
+              <span className="block truncate text-xs text-[var(--text-muted)]">{dica}</span>
+            </span>
+          </a>
+        ))}
+      </nav>
         <ConectarBancos />
         <IphoneSection />
         <RecurringSection />
         <BudgetsSection />
-      </main>
     </div>
   );
 }
@@ -96,22 +86,10 @@ const ICONES_SECAO: Record<string, ComponentType<{ className?: string }>> = {
 };
 
 export function Section({ id, eyebrow, title, children }: { id: string; eyebrow: string; title: string; children: React.ReactNode }) {
-  const Icone = ICONES_SECAO[id];
   return (
-    <section id={id} className="scroll-mt-20 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-bg)] p-5 shadow-sm">
-      <div className="flex items-center gap-3">
-        {Icone && (
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl cor-forte bg-[#0C2AFE] text-white shadow-[0_6px_16px_-8px_rgba(12,42,254,0.9)]">
-            <Icone className="h-5 w-5" aria-hidden />
-          </span>
-        )}
-        <div className="min-w-0">
-          <p className="text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">{eyebrow}</p>
-          <h2 className="text-lg font-bold leading-tight text-[var(--text)]">{title}</h2>
-        </div>
-      </div>
+    <Painel id={id} titulo={title} sub={eyebrow} icone={ICONES_SECAO[id]}>
       {children}
-    </section>
+    </Painel>
   );
 }
 

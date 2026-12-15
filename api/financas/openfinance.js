@@ -18,6 +18,7 @@ var EXPENSE_CATEGORIES = [
   "Sa\xFAde",
   "Lazer",
   "Assinaturas",
+  "Tarifas e juros",
   "Outros"
 ];
 
@@ -36,6 +37,21 @@ var DEFAULT_EXPENSE_RULES = [
   ["estacionamento", "Transporte"],
   ["pedagio", "Transporte"],
   ["sem parar", "Transporte"],
+  // Estacionamento costuma vir só como "park" ou abreviado ("ESTAC").
+  ["park", "Transporte"],
+  ["parking", "Transporte"],
+  ["estac ", "Transporte"],
+  ["auto pecas", "Transporte"],
+  ["autopecas", "Transporte"],
+  // Juros e tarifas do banco (cheque especial, IOF, cesta de serviços).
+  ["encargos", "Tarifas e juros"],
+  ["encargo", "Tarifas e juros"],
+  ["iof", "Tarifas e juros"],
+  ["juros limite", "Tarifas e juros"],
+  ["limite de cred", "Tarifas e juros"],
+  ["tarifa", "Tarifas e juros"],
+  ["cesta de servicos", "Tarifas e juros"],
+  ["anuidade", "Tarifas e juros"],
   // Gasolina
   ["posto", "Gasolina"],
   ["ipiranga", "Gasolina"],
@@ -73,6 +89,24 @@ var DEFAULT_EXPENSE_RULES = [
   ["cafeteria", "Alimenta\xE7\xE3o"],
   ["hortifruti", "Alimenta\xE7\xE3o"],
   ["acougue", "Alimenta\xE7\xE3o"],
+  // Bradesco corta o nome da loja: "SUPER CUMBUCO", "SUPER FRANGOLANDIA".
+  ["super ", "Alimenta\xE7\xE3o"],
+  ["mercadinho", "Alimenta\xE7\xE3o"],
+  ["frango", "Alimenta\xE7\xE3o"],
+  ["churrasc", "Alimenta\xE7\xE3o"],
+  ["espetim", "Alimenta\xE7\xE3o"],
+  ["espetinho", "Alimenta\xE7\xE3o"],
+  ["sushi", "Alimenta\xE7\xE3o"],
+  ["sushy", "Alimenta\xE7\xE3o"],
+  ["sanduich", "Alimenta\xE7\xE3o"],
+  ["picanha", "Alimenta\xE7\xE3o"],
+  ["grill", "Alimenta\xE7\xE3o"],
+  ["tempero", "Alimenta\xE7\xE3o"],
+  ["delicias", "Alimenta\xE7\xE3o"],
+  ["coffe", "Alimenta\xE7\xE3o"],
+  ["cafe", "Alimenta\xE7\xE3o"],
+  ["lanches", "Alimenta\xE7\xE3o"],
+  ["sorvete", "Alimenta\xE7\xE3o"],
   // Saúde
   ["farmacia", "Sa\xFAde"],
   ["drogaria", "Sa\xFAde"],
@@ -82,6 +116,8 @@ var DEFAULT_EXPENSE_RULES = [
   ["laboratorio", "Sa\xFAde"],
   ["clinica", "Sa\xFAde"],
   ["dentista", "Sa\xFAde"],
+  ["pharma", "Sa\xFAde"],
+  ["farma", "Sa\xFAde"],
   // Plano saúde
   ["unimed", "Plano sa\xFAde"],
   ["hapvida", "Plano sa\xFAde"],
@@ -149,6 +185,7 @@ var DEFAULT_EXPENSE_RULES = [
   ["nintendo", "Lazer"],
   ["show ", "Lazer"],
   ["bar ", "Lazer"],
+  ["beach", "Lazer"],
   ["cervejaria", "Lazer"],
   ["hotel", "Lazer"],
   ["airbnb", "Lazer"],
@@ -178,8 +215,9 @@ function toExpenseCategory(value) {
   return isExpenseCategory(value) ? value : "Outros";
 }
 function contemPalavra(texto3, chave) {
-  if (chave.length > 4) return texto3.includes(chave);
-  return new RegExp(`(^|[^a-z0-9])${chave.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^a-z0-9]|$)`).test(texto3);
+  const limpa = chave.trim();
+  if (limpa.length > 4 && limpa === chave) return texto3.includes(chave);
+  return new RegExp(`(^|[^a-z0-9])${limpa.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^a-z0-9]|$)`).test(texto3);
 }
 function suggestCategory(description, userRules) {
   const normalized = normalizeText(description);
@@ -373,8 +411,18 @@ function nomeProprio(nome) {
   if (nome !== nome.toUpperCase()) return nome;
   return nome.toLowerCase().replace(/(^|\s)(\p{L})/gu, (m, esp, l) => esp + l.toUpperCase()).replace(/\s(D[aeo]s?|E)\s/g, (m) => m.toLowerCase());
 }
+function limparDescricaoBanco(descricao) {
+  let d = descricao.replace(/\s+/g, " ").trim().replace(/\s*-?\s*DOCTO:?\s*\S+$/i, "").trim();
+  const compra = d.match(/^COMPRA (?:CARTAO|CART|CRT)(?: (?:VISA|ELO|MASTER\w*|DEB\w*|CRED\w*))*\s*-\s*(.+)$/i);
+  if (compra) return nomeProprio(compra[1].trim());
+  const pix = d.match(/^PIX (RECEBIDO|ENVIADO|TRANSF\w*)\s*-\s*(?:REM|DEST|PARA|DE)?:?\s*(.+?)(?:\s+\d{2}\/\d{2})?$/i);
+  if (pix) return `Pix \xB7 ${nomeProprio(pix[2].trim())}`;
+  if (/^ENCARGOS? LIMITE/i.test(d)) return "Juros do limite da conta";
+  if (/^IOF S\/ UTILIZACAO LIMITE/i.test(d)) return "IOF do limite da conta";
+  return d;
+}
 function tituloDe(tx) {
-  let descricao = (tx.description || tx.descriptionRaw || "").replace(/\s+/g, " ").trim();
+  let descricao = limparDescricaoBanco(tx.description || tx.descriptionRaw || "");
   const bruta = (tx.descriptionRaw ?? "").replace(/\s+/g, " ").trim();
   if (GENERICA.test(normalizeText(descricao)) && bruta && !GENERICA.test(normalizeText(bruta)) && normalizeText(bruta) !== normalizeText(descricao)) {
     descricao = bruta;
@@ -869,7 +917,8 @@ async function registrarFalha(db, link, inicio, status, causa) {
   }
   return { bank_name: link.bank_name, status, novos: 0, atualizados: 0, removidos: 0, erro };
 }
-async function lerLink(db, pluggy, link, inicio, ate) {
+async function lerLink(db, pluggy, link, inicio, janela) {
+  const ate = janela.ate;
   let status = link.status ?? "DESCONHECIDO";
   try {
     const item = await pluggy.item(link.item_id);
@@ -881,7 +930,6 @@ async function lerLink(db, pluggy, link, inicio, ate) {
     if (item.consentExpiresAt && Date.parse(item.consentExpiresAt) <= Date.now()) {
       throw new Falha("A autoriza\xE7\xE3o deste banco venceu. Renove no Meu Pluggy.");
     }
-    const janela = janelaDe(link, ate);
     const [contas, investimentos] = await Promise.all([pluggy.contas(link.item_id), pluggy.investimentos(link.item_id)]);
     if (!contas.length) throw new Falha("A Pluggy n\xE3o devolveu nenhuma conta deste banco. Confira a conex\xE3o no Meu Pluggy.");
     const leituras = await Promise.all(contas.map(async (conta) => {
@@ -999,7 +1047,8 @@ async function sincronizar(db, pluggy, dono, ate) {
   if (!inicio) throw new Falha("J\xE1 existe uma sincroniza\xE7\xE3o em andamento.", 409);
   try {
     const base = await carregarBase(db, dono, inicio);
-    const leituras = await Promise.all(base.links.map((link) => lerLink(db, pluggy, link, inicio, ate)));
+    const de = base.links.map((link) => janelaDe(link, ate).de).sort()[0] ?? ate;
+    const leituras = await Promise.all(base.links.map((link) => lerLink(db, pluggy, link, inicio, { de, ate })));
     return await aplicar(db, inicio, leituras, base.existentes, base.regras, base.contasDoBanco);
   } finally {
     const { error: error2 } = await db.from("frtcash_bank_links").update({ sync_started_at: null }).eq("user_id", dono).eq("sync_started_at", inicio);
