@@ -99,7 +99,7 @@ function Peca({ forma }: { forma: number }) {
     [[0, 0], [26, 14], [52, 28]],
   ][forma % 4];
   return (
-    <div className="relative h-[96px] w-[120px]" aria-hidden="true">
+    <div className="relative hidden h-[96px] w-[120px] lg:block" aria-hidden="true">
       {posicoes.map(([x, y], i) => (
         <Cubo key={i} tamanho={52} tom="branco" className="absolute" style={{ left: 30 + x, top: 30 + y, zIndex: 100 + y }} />
       ))}
@@ -111,7 +111,7 @@ function Cabecalho() {
   return (
     <header className="fixed inset-x-0 top-0 z-40 px-3 pt-3 sm:px-6 sm:pt-4">
       <div className="mx-auto flex h-[60px] max-w-[1160px] items-center justify-between gap-3 rounded-[16px] border border-linha bg-breu/75 pl-5 pr-2 backdrop-blur-xl">
-        <a href="#inicio" aria-label="MF Services, voltar ao início">
+        <a href="#inicio" aria-label="MF Services, voltar ao início" className="flex min-h-[44px] items-center">
           <img src="/lp/logo-topbar.png" alt="MF Services" width={799} height={135} className="h-[19px] w-auto brightness-0 invert sm:h-[21px]" />
         </a>
         <nav aria-label="Seções" className="hidden items-center gap-7 text-[14px] text-nevoa lg:flex">
@@ -148,16 +148,13 @@ function Inicio() {
       </div>
 
       <div className="relative mx-auto flex w-full max-w-[1000px] flex-1 flex-col items-center justify-center px-5 pb-10 pt-[120px] text-center">
-        <Rotulo className="entra justify-center">Sites, sistemas e automações<span className="hidden sm:inline">&nbsp;· Fortaleza</span></Rotulo>
+        <Rotulo className="entra justify-center max-[359px]:text-[10.5px] max-[359px]:tracking-[0.08em]"><span>Soluções digitais para sua empresa<span className="hidden sm:inline">&nbsp;· Fortaleza</span></span></Rotulo>
         <h1 className="entra mt-7 text-[clamp(2.6rem,7.2vw,5.4rem)] font-light leading-[1.02] tracking-[-0.045em] text-giz [overflow-wrap:anywhere]">
           Sua empresa no digital, <span className="text-anil">sob medida.</span>
         </h1>
-        <p className="entra mx-auto mt-6 max-w-[33rem] text-[17px] leading-[1.6] text-nevoa sm:text-[18px]">
-          Sites que trazem clientes e sistemas que organizam a sua empresa. Direto com quem faz.
-        </p>
-        <div className="entra mt-9 flex flex-wrap justify-center gap-3">
-          <Botao href={WHATSAPP}>Conversar no WhatsApp</Botao>
-          <Botao href="#trabalhos" estilo="fantasma" externo={false}>Ver trabalhos</Botao>
+        <div className="entra mt-10 flex w-full max-w-[340px] flex-col gap-3 sm:w-auto sm:max-w-none sm:flex-row sm:flex-wrap sm:justify-center">
+          <Botao href={WHATSAPP} className="justify-between sm:justify-start">Conversar no WhatsApp</Botao>
+          <Botao href="#trabalhos" estilo="fantasma" externo={false} className="justify-between sm:justify-start">Ver trabalhos</Botao>
         </div>
       </div>
 
@@ -234,7 +231,7 @@ function Trabalhos() {
   const trilho = useRef<HTMLDivElement>(null);
   const andar = (dir: number) => trilho.current?.scrollBy({ left: dir * Math.min(420, trilho.current.clientWidth * 0.85), behavior: "smooth" });
   return (
-    <section id="trabalhos" className="py-24 sm:py-32">
+    <section id="trabalhos" className="py-20 sm:py-32">
       <div className="mx-auto flex max-w-[1160px] items-end justify-between gap-6 px-5 sm:px-8">
         <div>
           <Rotulo data-revelar>Trabalhos da MF</Rotulo>
@@ -245,7 +242,7 @@ function Trabalhos() {
           <button type="button" onClick={() => andar(1)} aria-label="Próximos trabalhos" className="lp-redondo"><ArrowRight className="h-4 w-4" /></button>
         </div>
       </div>
-      <div ref={trilho} className="mt-12 flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 pb-4 [scrollbar-width:none] sm:px-[max(2rem,calc((100vw_-_1160px)/2_+_2rem))] [&::-webkit-scrollbar]:hidden">
+      <div ref={trilho} className="mt-12 flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 pb-4 [contain:paint] [scrollbar-width:none] sm:px-[max(2rem,calc((100vw_-_1160px)/2_+_2rem))] [&::-webkit-scrollbar]:hidden">
         {TRABALHOS.map((t) => (
           <article key={t.nome} className="w-[82vw] max-w-[340px] shrink-0 snap-start overflow-hidden rounded-[18px] border border-linha bg-breu-2 sm:w-[340px]">
             <div className="overflow-hidden border-b border-linha"><Img foto={t.foto} sizes="340px" className="transition-transform duration-700 ease-[var(--ease-expo)] hover:scale-[1.04]" /></div>
@@ -253,7 +250,7 @@ function Trabalhos() {
               <h3 className="text-[18px] font-medium tracking-[-0.02em]" style={{ color: t.cor }}>{t.nome}</h3>
               <p className="mt-2 text-[15px] leading-[1.55] text-nevoa">{t.texto}</p>
               {t.site ? (
-                <a href={t.site} target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex items-center gap-1.5 text-[14px] font-medium text-giz/80 transition-colors hover:text-anil">
+                <a href={t.site} target="_blank" rel="noopener noreferrer" className="-my-2 mt-2 inline-flex min-h-[44px] items-center gap-1.5 text-[14px] font-medium text-giz/80 transition-colors hover:text-anil">
                   Ver site <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" /><span className="sr-only"> de {t.nome} (abre em nova aba)</span>
                 </a>
               ) : (
@@ -312,7 +309,7 @@ function TelaLoja() {
         <div className="mt-3 flex items-center justify-between"><div className="h-2.5 w-24 rounded-full bg-giz/70" /><span className="text-[13px] font-medium text-giz">R$ 189,90</span></div>
         <div className="mt-3 rounded-full bg-royal py-2 text-center text-[12px] font-semibold text-white">Comprar</div>
       </div>
-      <div className="absolute -bottom-4 -right-3 flex items-center gap-2 rounded-full border border-linha bg-breu-2 px-3 py-2 text-[12px] font-medium text-giz shadow-[0_20px_40px_-20px_black]" style={{ animation: "lp-aviso 4s var(--ease-expo) infinite both" }}>
+      <div className="absolute -bottom-4 right-0 flex items-center gap-2 rounded-full sm:-right-3 border border-linha bg-breu-2 px-3 py-2 text-[12px] font-medium text-giz shadow-[0_20px_40px_-20px_black]" style={{ animation: "lp-aviso 4s var(--ease-expo) infinite both" }}>
         <span className="grid h-5 w-5 place-items-center rounded-full bg-[#25d366] text-breu"><Check className="h-3 w-3" strokeWidth={3} /></span> Pix aprovado
       </div>
     </div>
@@ -368,21 +365,21 @@ function PainelServico({ s, i, total }: { s: (typeof SERVICOS)[number]; i: numbe
     <>
       <div className="flex flex-col justify-center">
         <Peca forma={i} />
-        <p className="mt-8 inline-flex w-fit items-center gap-2 rounded-[6px] border border-anil/40 bg-royal/15 px-2 py-1 text-[12px] font-medium text-anil">{s.etiqueta}</p>
+        <p className="inline-flex w-fit items-center gap-2 rounded-[6px] border border-anil/40 lg:mt-8 bg-royal/15 px-2 py-1 text-[12px] font-medium text-anil">{s.etiqueta}</p>
         <p className="mt-4 text-[16px] text-nevoa">{s.pergunta}</p>
         <h3 className="mt-2 text-[clamp(1.8rem,2.6vw,2.4rem)] font-light leading-[1.1] tracking-[-0.035em] text-giz">{s.titulo}</h3>
         <div className="mt-8 hidden gap-1.5 lg:flex" aria-hidden="true">
           {Array.from({ length: total }, (_, n) => <span key={n} className={`h-[3px] w-6 rounded-full ${n === i ? "bg-anil" : "bg-white/15"}`} />)}
         </div>
       </div>
-      <div className="relative flex min-h-[300px] items-center justify-center border-y border-linha py-10 lg:border-x lg:border-y-0 lg:px-8">
+      <div className="relative flex min-h-[240px] items-center justify-center border-y border-linha py-8 lg:min-h-[300px] lg:border-x lg:border-y-0 lg:px-8">
         {["-left-[3px] -top-[3px]", "-right-[3px] -top-[3px]", "-left-[3px] -bottom-[3px]", "-right-[3px] -bottom-[3px]"].map((pos) => (
           <span key={pos} className={`absolute ${pos} hidden h-1.5 w-1.5 rounded-full bg-anil lg:block`} aria-hidden="true" />
         ))}
         {s.tela}
       </div>
       <div className="flex flex-col justify-center">
-        <p className="text-[19px] leading-[1.45] text-giz/90">{s.texto}</p>
+        <p className="text-[17px] leading-[1.5] text-giz/90 sm:text-[19px] sm:leading-[1.45]">{s.texto}</p>
         <div className="mt-8 grid grid-cols-2 gap-6 border-t border-linha pt-6">
           {s.fatos.map(([v, r]) => (
             <div key={r}><p className="text-[22px] font-light tracking-[-0.02em] text-giz">{v}</p><p className="mt-1 text-[12.5px] leading-[1.45] text-nevoa">{r}</p></div>
@@ -423,7 +420,7 @@ function Servicos() {
       {/* Celular e tablet: um cartão por serviço. */}
       <div className="mx-auto mt-12 grid max-w-[1160px] gap-4 px-3 sm:px-8 lg:hidden">
         {SERVICOS.map((s, i) => (
-          <article key={s.etiqueta} data-revelar className="grid grid-cols-[minmax(0,1fr)] gap-8 rounded-[20px] border border-linha bg-breu-2/60 p-6 sm:p-8">
+          <article key={s.etiqueta} data-revelar className="grid grid-cols-[minmax(0,1fr)] gap-7 rounded-[20px] border border-linha bg-breu-2/60 p-5 sm:gap-8 sm:p-8">
             <PainelServico s={s} i={i} total={SERVICOS.length} />
           </article>
         ))}
@@ -538,28 +535,29 @@ function Processo() {
 
 /** Tela 6: chamada final com os blocos flutuando e o rodapé. */
 function Final() {
+  // No celular os blocos ficam nos cantos (acima e abaixo do texto); do sm para cima, em volta.
   const blocos: { pos: string; tam: number; tom: "azul" | "branco"; dur: number }[] = [
-    { pos: "left-[6%] top-[12%]", tam: 64, tom: "branco", dur: 7 },
-    { pos: "left-[12%] bottom-[18%]", tam: 54, tom: "azul", dur: 9 },
-    { pos: "right-[8%] top-[18%]", tam: 58, tom: "branco", dur: 8 },
-    { pos: "right-[14%] bottom-[14%]", tam: 46, tom: "azul", dur: 10 },
-    { pos: "left-[42%] top-[4%]", tam: 34, tom: "azul", dur: 6 },
+    { pos: "left-4 top-6 sm:left-[6%] sm:top-[12%]", tam: 64, tom: "branco", dur: 7 },
+    { pos: "left-[12%] bottom-[18%] hidden sm:block", tam: 54, tom: "azul", dur: 9 },
+    { pos: "right-5 top-10 sm:right-[8%] sm:top-[18%]", tam: 58, tom: "branco", dur: 8 },
+    { pos: "right-6 bottom-6 sm:right-[14%] sm:bottom-[14%]", tam: 46, tom: "azul", dur: 10 },
+    { pos: "left-[42%] top-[4%] hidden sm:block", tam: 34, tom: "azul", dur: 6 },
   ];
   return (
     <section id="contato">
       <div className="relative isolate overflow-hidden border-y border-linha py-28 sm:py-36">
         {blocos.map((b, i) => (
-          <div key={i} className={`absolute -z-10 ${b.pos} ${i > 2 ? "hidden sm:block" : ""}`} style={{ animation: `lp-flutuar ${b.dur}s ease-in-out ${i * -1.3}s infinite` }}>
-            <Cubo tamanho={b.tam} tom={b.tom} className="opacity-90" />
+          <div key={i} className={`absolute -z-10 ${b.pos}`} style={{ animation: `lp-flutuar ${b.dur}s ease-in-out ${i * -1.3}s infinite` }}>
+            <Cubo tamanho={b.tam} tom={b.tom} className="opacity-90 max-sm:h-auto max-sm:w-[clamp(34px,10vw,56px)]" />
           </div>
         ))}
         <div className="mx-auto max-w-[760px] px-5 text-center">
           <Rotulo data-revelar className="justify-center">Para quem quer sair do improviso</Rotulo>
           <h2 data-revelar className="mt-6 text-[clamp(2.4rem,6vw,4.4rem)] font-light leading-[1.04] tracking-[-0.045em] text-giz">Chega de cliente esperando resposta.</h2>
           <p data-revelar className="mx-auto mt-6 max-w-[32rem] text-[17px] leading-[1.6] text-nevoa">Me conta o que trava a sua empresa. Depois da conversa, você recebe a proposta por escrito, com prazo e valor.</p>
-          <div data-revelar className="mt-9 flex flex-wrap justify-center gap-3">
-            <Botao href={WHATSAPP}>Conversar no WhatsApp</Botao>
-            <Botao href={PORTFOLIO} estilo="fantasma" externo={false}>Ver o portfólio</Botao>
+          <div data-revelar className="mx-auto mt-9 flex w-full max-w-[340px] flex-col gap-3 sm:w-auto sm:max-w-none sm:flex-row sm:flex-wrap sm:justify-center">
+            <Botao href={WHATSAPP} className="justify-between sm:justify-start">Conversar no WhatsApp</Botao>
+            <Botao href={PORTFOLIO} estilo="fantasma" externo={false} className="justify-between sm:justify-start">Ver o portfólio</Botao>
           </div>
         </div>
       </div>
@@ -569,17 +567,17 @@ function Final() {
           <img src="/lp/logo-topbar.png" alt="MF Services" width={799} height={135} loading="lazy" className="h-6 w-auto brightness-0 invert" />
           <p className="mt-5 max-w-[22rem] text-[19px] font-light leading-[1.4] tracking-[-0.01em] text-nevoa">Sites, sistemas e lojas on-line sob medida para empresas de Fortaleza e região.</p>
         </div>
-        <nav aria-label="Páginas" className="flex flex-col gap-3 text-[14.5px]">
+        <nav aria-label="Páginas" className="flex flex-col gap-3 text-[15px]">
           <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-nevoa/70">MF Services</p>
-          <a href="#servicos" className="w-fit text-giz/80 hover:text-giz">Serviços</a>
-          <a href="#trabalhos" className="w-fit text-giz/80 hover:text-giz">Trabalhos</a>
-          <a href="#processo" className="w-fit text-giz/80 hover:text-giz">Como funciona</a>
-          <a href={PORTFOLIO} className="w-fit text-giz/80 hover:text-giz">Portfólio</a>
+          <a href="#servicos" className="-my-1.5 w-fit py-1.5 text-giz/80 hover:text-giz">Serviços</a>
+          <a href="#trabalhos" className="-my-1.5 w-fit py-1.5 text-giz/80 hover:text-giz">Trabalhos</a>
+          <a href="#processo" className="-my-1.5 w-fit py-1.5 text-giz/80 hover:text-giz">Como funciona</a>
+          <a href={PORTFOLIO} className="-my-1.5 w-fit py-1.5 text-giz/80 hover:text-giz">Portfólio</a>
         </nav>
-        <div className="flex flex-col gap-3 text-[14.5px]">
+        <div className="flex flex-col gap-3 text-[15px]">
           <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-nevoa/70">Contato</p>
-          <a href={WHATSAPP} target="_blank" rel="noreferrer" className="w-fit text-giz/80 hover:text-giz">WhatsApp (85) 99637-0080</a>
-          <a href={INSTAGRAM} target="_blank" rel="noreferrer" className="w-fit text-giz/80 hover:text-giz">Instagram @emefeservices</a>
+          <a href={WHATSAPP} target="_blank" rel="noreferrer" className="-my-1.5 w-fit py-1.5 text-giz/80 hover:text-giz">WhatsApp (85) 99637-0080</a>
+          <a href={INSTAGRAM} target="_blank" rel="noreferrer" className="-my-1.5 w-fit py-1.5 text-giz/80 hover:text-giz">Instagram @emefeservices</a>
           <p className="text-nevoa">Fortaleza, CE</p>
         </div>
         <p className="text-[13px] text-nevoa/60 md:col-span-3">© {new Date().getFullYear()} MF Services · Matheus Frota</p>

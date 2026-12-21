@@ -1853,11 +1853,11 @@ html.lenis, html.lenis body { height: auto; }
   .lp-redondo:hover { background: var(--color-royal); box-shadow: none; }
 }
 
+/* Menos movimento: sem animação nenhuma (não só curta). Com a duração curta, os balões, o
+   "Pix aprovado" e as barras paravam no último quadro, que é invisível ou achatado. */
 @media (prefers-reduced-motion: reduce) {
   .lp *, .lp *::before, .lp *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    animation-delay: 0ms !important;
+    animation: none !important;
     transition-duration: 0.01ms !important;
   }
 }
