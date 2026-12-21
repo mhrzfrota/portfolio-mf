@@ -8,6 +8,7 @@ import { ThemeProvider } from "./contexts/ThemeContext";
 import { LanguageProvider } from "./contexts/LanguageContext";
 import Layout from "./components/Layout";
 import Home from "./pages/Home";
+import Landing from "./pages/landing/Landing";
 import ProjectDetail from "./pages/ProjectDetail";
 import BlogPost from "./pages/BlogPost";
 import Plano from "./pages/Plano";
@@ -95,9 +96,10 @@ function Router() {
           </Suspense>
         </Route>
       )}
-      {/* A home virou um app de tela cheia com dock próprio (2026-10-29):
-          fica fora do Layout, como a /bio. Cases e blog seguem no Layout. */}
-      <Route path="/" component={Home} />
+      {/* A raiz é a landing page da MF Services (2026-12-21). O portfólio de antes
+          (app de tela cheia com dock, desde 2026-10-29) foi para /contato. */}
+      <Route path="/" component={Landing} />
+      <Route path="/contato" component={Home} />
       <Route>
         <Layout>
           <Switch>

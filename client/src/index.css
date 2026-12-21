@@ -1730,3 +1730,134 @@
 .interno-escuro .frtcash .shadow-sm { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03); }
 .interno-escuro .frtcash input[type="month"],
 .interno-escuro .frtcash input[type="date"] { color-scheme: dark; }
+
+/*
+ * Landing page da MF Services na raiz do site (2026-12-21, versão 5).
+ * Referência: visionstds.com.br (fundo escuro, título leve, rótulo em mono),
+ * com o azul royal e a Plus Jakarta Sans da MF. Tudo com prefixo lp- ou dentro
+ * de .lp, para não esbarrar no portfólio (que tem .btn, .titulo e afins).
+ * O portfólio antigo foi para /contato.
+ */
+@theme {
+  --color-breu: #050608;
+  --color-breu-2: #0d0f15;
+  --color-linha: rgb(255 255 255 / 0.09);
+  --color-giz: #f2f4f8;
+  --color-nevoa: #8c93a6;
+  --color-royal: #0c2afe;
+  --color-royal-escuro: #0820c4;
+  --color-anil: #5b78ff;
+  --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes lp-esteira { to { transform: translateX(-50%); } }
+@keyframes lp-subir { to { transform: translateY(-50%); } }
+@keyframes lp-balao {
+  0%, 8% { opacity: 0; transform: translateY(10px) scale(0.96); }
+  14%, 88% { opacity: 1; transform: none; }
+  96%, 100% { opacity: 0; transform: translateY(-6px); }
+}
+@keyframes lp-pulso { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+@keyframes lp-crescer { 0% { transform: scaleY(0.15); } 35%, 85% { transform: scaleY(1); } 100% { transform: scaleY(0.15); } }
+@keyframes lp-aviso { 0%, 25% { opacity: 0; transform: translateY(10px); } 35%, 85% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+@keyframes lp-carregar { 0% { transform: translateX(-100%); } 60%, 100% { transform: none; } }
+@keyframes lp-flutuar { 0%, 100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(-18px) rotate(4deg); } }
+
+html.lenis, html.lenis body { height: auto; }
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
+
+.lp {
+  min-height: 100dvh;
+  overflow-x: clip;
+  background: var(--color-breu);
+  color: var(--color-giz);
+  font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-weight: 400;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+.lp ::selection { background: var(--color-royal); color: #fff; }
+.lp section[id] { scroll-margin-top: 90px; }
+.lp :focus-visible {
+  outline: 2px solid var(--color-anil);
+  outline-offset: 3px;
+  border-radius: 10px;
+}
+
+@layer components {
+  .lp-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 50px;
+    padding: 0 0.4rem 0 1.25rem;
+    border-radius: 12px;
+    font-weight: 500;
+    font-size: 15px;
+    white-space: nowrap;
+    transition: background-color 0.35s var(--ease-expo), color 0.35s var(--ease-expo), box-shadow 0.35s var(--ease-expo), transform 0.35s var(--ease-expo);
+  }
+  .lp-btn:active { transform: scale(0.98); }
+  .lp-btn .lp-seta {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    transition: transform 0.45s var(--ease-expo);
+  }
+  .lp-btn:hover .lp-seta { transform: translateX(3px); }
+  /* No hover cada botão troca de cor de verdade: o azul vira branco, o branco vira azul. */
+  .lp-btn .lp-seta { transition: transform 0.45s var(--ease-expo), background-color 0.35s var(--ease-expo), color 0.35s var(--ease-expo); }
+  .lp-btn-royal { background: var(--color-royal); color: #fff; box-shadow: 0 10px 40px -12px rgb(12 42 254 / 0.7); }
+  .lp-btn-royal .lp-seta { background: var(--color-breu); color: #fff; }
+  .lp-btn-royal:hover { background: var(--color-giz); color: var(--color-breu); box-shadow: 0 10px 40px -12px rgb(242 244 248 / 0.45); }
+  .lp-btn-royal:hover .lp-seta { background: var(--color-royal); }
+  .lp-btn-branco { background: var(--color-giz); color: var(--color-breu); }
+  .lp-btn-branco .lp-seta { background: var(--color-breu); color: #fff; }
+  .lp-btn-branco:hover { background: var(--color-royal); color: #fff; }
+  .lp-btn-branco:hover .lp-seta { background: var(--color-giz); color: var(--color-royal); }
+  .lp-btn-fantasma { background: rgb(255 255 255 / 0.04); color: var(--color-giz); box-shadow: inset 0 0 0 1px var(--color-linha); }
+  .lp-btn-fantasma .lp-seta { background: rgb(255 255 255 / 0.08); color: var(--color-giz); }
+  .lp-btn-fantasma:hover { background: var(--color-giz); color: var(--color-breu); box-shadow: none; }
+  .lp-btn-fantasma:hover .lp-seta { background: var(--color-breu); color: #fff; }
+
+  .lp-rotulo {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-family: "Geist Mono", ui-monospace, monospace;
+    font-size: 11.5px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--color-nevoa);
+  }
+  .lp-titulo {
+    font-size: clamp(2.2rem, 4.6vw, 3.6rem);
+    font-weight: 300;
+    line-height: 1.06;
+    letter-spacing: -0.04em;
+    color: var(--color-giz);
+    overflow-wrap: anywhere;
+  }
+  .lp-redondo {
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    border-radius: 999px;
+    color: var(--color-giz);
+    box-shadow: inset 0 0 0 1px var(--color-linha);
+    transition: background-color 0.3s var(--ease-expo);
+  }
+  .lp-redondo:hover { background: var(--color-royal); box-shadow: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lp *, .lp *::before, .lp *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

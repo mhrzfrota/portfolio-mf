@@ -48,7 +48,7 @@ export default function Bio() {
   const links: BioLink[] = [
     {
       key: "projetos",
-      href: "/#projetos",
+      href: "/contato#projetos",
       external: false,
       icon: <LayoutGrid className="h-5 w-5" />,
       label: t.bio.projects,

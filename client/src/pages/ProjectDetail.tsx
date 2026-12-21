@@ -47,7 +47,7 @@ export default function ProjectDetail({
             asChild
             className="rounded-full bg-primary text-white hover:bg-[var(--brand-blue-dark)]"
           >
-            <Link href="/">{t.projectDetail.backToPortfolio}</Link>
+            <Link href="/contato">{t.projectDetail.backToPortfolio}</Link>
           </Button>
         </div>
       </section>
@@ -70,7 +70,7 @@ export default function ProjectDetail({
             variant="outline"
             className="rounded-full border-border text-[13px] font-medium hover:text-primary"
           >
-            <a href="/#projetos">
+            <a href="/contato#projetos">
               <ArrowLeft className="h-4 w-4" />
               {t.projectDetail.backToProjects}
             </a>

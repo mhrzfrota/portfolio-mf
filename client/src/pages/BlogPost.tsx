@@ -276,7 +276,7 @@ export default function BlogPost({
             asChild
             className="rounded-full bg-primary text-white hover:bg-[var(--brand-blue-dark)]"
           >
-            <Link href="/#blog">{t.blogPost.backToBlog}</Link>
+            <Link href="/contato#blog">{t.blogPost.backToBlog}</Link>
           </Button>
         </div>
       </section>
@@ -296,7 +296,7 @@ export default function BlogPost({
         variant="outline"
         className="rounded-full border-border text-[13px] font-medium hover:text-primary"
       >
-        <a href="/#blog">
+        <a href="/contato#blog">
           <ArrowLeft className="h-4 w-4" />
           {t.blogPost.backToBlog}
         </a>
